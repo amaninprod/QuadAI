@@ -23,6 +23,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import ErrorBanner from '../components/ErrorBanner.jsx';
+import RecordingUpload from '../components/RecordingUpload.jsx';
 import { api, friendlyError } from '../lib/api.js';
 import { PLAIN_TACTICS } from '../lib/plain.js';
 import { DEMO_SCENARIO } from '../lib/scambait.js';
@@ -34,6 +35,7 @@ const SOURCE_LABELS = {
   xray: 'Scam X-Ray result',
   scambait: 'ScamBait simulated conversation',
   live: 'Live call transcript (speech-to-text)',
+  recording: 'Uploaded call recording (AI transcription)',
 };
 const LEVEL_CLS = {
   LOW: 'bg-emerald-500/15 text-emerald-200 border-emerald-500/40',
@@ -152,7 +154,7 @@ export default function Intel() {
   const indicators = useMemo(() => (ctx ? extractIndicators(ctx.text) : { phones: [], emails: [], urls: [], upi: [] }), [ctx]);
   const sourceLabel = SOURCE_LABELS[ctx?.source] ?? SOURCE_LABELS.message;
   const fullText = report && ctx ? reportToText(report, indicators, sourceLabel) : '';
-  const isLive = ctx?.source === 'live';
+  const isLive = ctx?.source === 'live' || ctx?.source === 'recording';
   const incomplete = ctx && (ctx.incomplete || isLive || ctx.trimmed || report?.classification?.confidence === 'LOW');
 
   return (
@@ -228,6 +230,19 @@ export default function Intel() {
         </div>
       </form>
 
+      <RecordingUpload
+        disabled={loading}
+        onTranscript={({ lines, quality }) => {
+          const conversation = lines.map((l) => ({
+            role: l.speaker === 'Caller' ? 'scammer' : l.speaker === 'Receiver' ? 'user' : 'unknown',
+            text: l.text,
+          }));
+          const text = conversationToText(conversation);
+          setInput(text);
+          generate({ source: 'recording', text, analysis: null, conversation, incomplete: quality !== 'GOOD' });
+        }}
+      />
+
       {loading && (
         <div className="card mt-8 flex items-center gap-4 p-6" role="status">
           <Loader2 className="h-7 w-7 animate-spin text-electric-400" aria-hidden="true" />
@@ -254,7 +269,9 @@ export default function Intel() {
             <p className="flex items-start gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-base text-amber-200">
               <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
               {isLive
-                ? 'This report is based on an automatic speech-to-text transcript. Words may be misheard and parts of the call may be missing, so treat it as incomplete.'
+                ? ctx.source === 'recording'
+                  ? 'This report is based on an AI transcript of the recording. Words may be misheard, speakers may be mislabelled and unclear parts are marked [inaudible], so treat it as incomplete.'
+                  : 'This report is based on an automatic speech-to-text transcript. Words may be misheard and parts of the call may be missing, so treat it as incomplete.'
                 : ctx.trimmed
                   ? 'The text was long, so only the most recent part was analysed.'
                   : 'The text is short or unclear, so parts of this report are uncertain.'}
@@ -285,7 +302,7 @@ export default function Intel() {
                 <StatusBadge status={report.impersonatedIdentity.status} />
               </div>
               <Evidence text={report.impersonatedIdentity.evidence} />
-              <p className="mt-3 text-sm text-slate-500">ScamSathi cannot verify who the sender really is. This is only what they claimed.</p>
+              <p className="mt-3 text-sm text-slate-500">Scamurai cannot verify who the sender really is. This is only what they claimed.</p>
             </Section>
           </div>
 
@@ -456,12 +473,12 @@ export default function Intel() {
               <li>• You can attach this report (use “Copy full report”) when you describe what happened.</li>
             </ul>
             <p className="mt-4 text-sm text-slate-500">
-              ScamSathi does not report incidents for you and cannot verify anyone's identity. This report is an AI-assisted indicator, not legal proof.
+              Scamurai does not report incidents for you and cannot verify anyone's identity. This report is an AI-assisted indicator, not legal proof.
             </p>
           </section>
 
           <p className="text-center text-sm text-slate-500">
-            {report.engine === 'gemini' ? `Built with Google Gemini${report.model ? ` (${report.model})` : ''}` : 'Built with ScamSathi’s offline rules (AI was unavailable)'}
+            {report.engine === 'gemini' ? `Built with Google Gemini${report.model ? ` (${report.model})` : ''}` : 'Built with Scamurai’s offline rules (AI was unavailable)'}
             {report.builtFrom === 'analysis' ? ' · indicators extracted on your device' : ''}
           </p>
         </div>

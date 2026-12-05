@@ -31,7 +31,7 @@ from .schemas import (
 )
 from .tactics import TACTICS, risk_level_for
 
-logger = logging.getLogger("scamsathi.intel")
+logger = logging.getLogger("scamurai.intel")
 
 MAX_MATERIAL_CHARS = 8000
 _cache = _TTLCache(max_items=256, ttl_seconds=1800)

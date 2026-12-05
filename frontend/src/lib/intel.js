@@ -230,6 +230,6 @@ export function reportToText(report, indicators, sourceLabel) {
     line('  Keep screenshots, messages, phone numbers and transaction IDs as evidence.'),
     line('  If money was transferred, contact your bank or payment app immediately.'),
     line(''),
-    line('Note: ScamSathi does not report incidents or verify identities. This report is an AI-assisted indicator, not proof.'),
+    line('Note: Scamurai does not report incidents or verify identities. This report is an AI-assisted indicator, not proof.'),
   ].join('\n');
 }

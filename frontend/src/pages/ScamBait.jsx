@@ -75,7 +75,7 @@ function AiBubble({ m, copiedId, onCopy }) {
     <div className="animate-fade-up flex items-end justify-end gap-2">
       <div className="max-w-[85%]">
         <p className="mb-1 text-right text-xs font-semibold text-slate-500">
-          {persona?.name} · ScamSathi AI{m.engine === 'demo' ? ' · offline reply' : ''}
+          {persona?.name} · Scamurai AI{m.engine === 'demo' ? ' · offline reply' : ''}
         </p>
         <div className="rounded-2xl rounded-tr-sm bg-neutral-900 px-4 py-3 text-lg leading-relaxed text-white">{m.text}</div>
         <div className="mt-1.5 flex flex-wrap justify-end gap-2">
@@ -301,7 +301,7 @@ export default function ScamBait() {
         </p>
         <h1 className="mt-2 text-4xl text-neutral-900 sm:text-5xl">Outsmart the scammer</h1>
         <p className="mt-3 text-lg text-slate-300">
-          See how a calm, clever reply can expose a scammer without sharing anything. Pick a personality and let ScamSathi AI answer.
+          See how a calm, clever reply can expose a scammer without sharing anything. Pick a personality and let Scamurai AI answer.
         </p>
       </header>
 
@@ -423,7 +423,7 @@ export default function ScamBait() {
                   <AiBubble key={m.id} m={m} copiedId={copiedId} onCopy={copy} />
                 ),
               )}
-              {generating && <TypingBubble side="right" label="ScamSathi AI is writing a reply" />}
+              {generating && <TypingBubble side="right" label="Scamurai AI is writing a reply" />}
               {scammerTyping && <TypingBubble side="left" label="The simulated scammer is typing" />}
               {!generating && !scammerTyping && last?.role === 'user' && scriptLeft <= 0 && (
                 <p className="text-center text-sm text-slate-500">The simulated scammer has gone quiet. Add their next message below, or reset.</p>
@@ -486,7 +486,7 @@ export default function ScamBait() {
               </form>
 
               <p className="text-sm leading-relaxed text-slate-500">
-                ScamSathi uses AI to demonstrate safe, intelligent responses to suspicious messages. With a real scammer, the safest move is still not to
+                Scamurai uses AI to demonstrate safe, intelligent responses to suspicious messages. With a real scammer, the safest move is still not to
                 reply: block the number and report it at 1930 or cybercrime.gov.in.
               </p>
             </div>

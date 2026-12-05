@@ -128,7 +128,7 @@ export default function ResultDashboard({ result, message, onCheckAnother }) {
   }
 
   const shareText = encodeURIComponent(
-    `I got a suspicious message. ScamSathi says: "${v.title}" (risk ${result.riskScore}/100, ${result.scamCategory}).\n\n${result.summary}\n\nPlease talk to me before I reply or pay anything.`,
+    `I got a suspicious message. Scamurai says: "${v.title}" (risk ${result.riskScore}/100, ${result.scamCategory}).\n\n${result.summary}\n\nPlease talk to me before I reply or pay anything.`,
   );
 
   return (
@@ -153,7 +153,7 @@ export default function ResultDashboard({ result, message, onCheckAnother }) {
           </p>
         )}
         {result.engine === 'demo' && (
-          <p className="mt-3 text-base text-amber-200">Our AI was busy, so this check used ScamSathi's built-in safety rules. It is still a useful guide.</p>
+          <p className="mt-3 text-base text-amber-200">Our AI was busy, so this check used Scamurai's built-in safety rules. It is still a useful guide.</p>
         )}
         {result.insufficientContent && (
           <p className="mt-3 text-base text-amber-200">The message is short, so we are less sure. Paste the full message for a better check.</p>

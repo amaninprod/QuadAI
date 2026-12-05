@@ -17,8 +17,8 @@ COPY backend/requirements.txt ./
 RUN pip install -r requirements.txt
 COPY backend/app ./app
 COPY --from=frontend /build/frontend/dist /srv/frontend/dist
-RUN useradd --system --no-create-home scamsathi
-USER scamsathi
+RUN useradd --system --no-create-home scamurai
+USER scamurai
 EXPOSE 8080
 # Cloud Run injects PORT; GEMINI_API_KEY comes from an env var or Secret Manager, never the image.
 CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --proxy-headers --forwarded-allow-ips='*'"]

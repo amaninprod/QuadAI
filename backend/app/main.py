@@ -1,4 +1,4 @@
-"""ScamSathi API: analyse suspicious messages and serve the built frontend."""
+"""Scamurai API: analyse suspicious messages and serve the built frontend."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from . import analyzer
 from .config import settings
 from .intel import build_report
 from .live import coach_call
+from .transcribe import transcribe
 from .scambait import respond as scambait_respond
 from .samples import SAMPLES, check_quiz, public_quiz
 from .schemas import (
@@ -28,13 +29,15 @@ from .schemas import (
     QuizCheckResponse,
     ScamBaitRequest,
     ScamBaitResponse,
+    TranscribeRequest,
+    TranscribeResponse,
 )
 from .tactics import SCAM_CATEGORIES, TACTICS
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
 app = FastAPI(
-    title="ScamSathi API",
+    title="Scamurai API",
     version="1.0.0",
     description="Exposes the psychological manipulation inside suspicious messages and says what to do next.",
     docs_url="/api/docs",
@@ -96,6 +99,7 @@ limiter = RateLimiter(settings.rate_limit_per_minute)
 live_limiter = RateLimiter(settings.live_rate_limit_per_minute)
 bait_limiter = RateLimiter(settings.rate_limit_per_minute)
 intel_limiter = RateLimiter(settings.rate_limit_per_minute)
+transcribe_limiter = RateLimiter(6)
 
 
 def _client_ip(request: Request) -> str:
@@ -174,6 +178,13 @@ async def intel_report(body: IntelRequest, request: Request) -> IntelReport:
     if len(body.text.strip()) < settings.min_message_chars and not body.conversation:
         raise HTTPException(422, "Paste the message or conversation first so a report can be built.")
     return await build_report(body)
+
+
+@app.post("/api/intel/transcribe", response_model=TranscribeResponse)
+async def intel_transcribe(body: TranscribeRequest, request: Request) -> TranscribeResponse:
+    if not transcribe_limiter.allow(_client_ip(request)):
+        raise HTTPException(429, "Too many recordings in a short time. Please wait a minute and try again.")
+    return await transcribe(body)
 
 
 @app.api_route("/api/{path:path}", methods=["GET", "POST"], include_in_schema=False)

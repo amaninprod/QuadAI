@@ -1,1 +1,1 @@
-"""ScamSathi backend package."""
+"""Scamurai backend package."""

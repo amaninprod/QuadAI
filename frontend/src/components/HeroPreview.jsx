@@ -3,7 +3,7 @@ import { CheckCircle2, Clock, EyeOff, Landmark, Siren } from 'lucide-react';
 /** Static illustration of a result card for the landing page. Clearly labelled as an example. */
 export default function HeroPreview() {
   return (
-    <div className="relative" aria-label="Example of a ScamSathi threat analysis" role="img">
+    <div className="relative" aria-label="Example of a Scamurai threat analysis" role="img">
       <div className="pointer-events-none absolute -inset-6 rounded-[2rem] bg-electric-600/20 blur-3xl" aria-hidden="true" />
       <div className="card relative overflow-hidden p-5 sm:p-6">
         <div className="mb-4 flex items-center justify-between">

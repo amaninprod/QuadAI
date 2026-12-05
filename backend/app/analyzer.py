@@ -20,7 +20,7 @@ from .redact import redact
 from .schemas import AiAnalysis, AiTactic, AnalysisResponse, ManipulationTactic
 from .tactics import LOW_RISK_REPORTING_ADVICE, REPORTING_ADVICE, TACTICS, risk_level_for
 
-logger = logging.getLogger("scamsathi.analyzer")
+logger = logging.getLogger("scamurai.analyzer")
 # Gemini 3 responses carry a thought signature part; the SDK warns about it on every call.
 logging.getLogger("google_genai.types").setLevel(logging.ERROR)
 
@@ -28,7 +28,7 @@ _SEVERITY_RANK = {"HIGH": 3, "MEDIUM": 2, "LOW": 1}
 _QUOTES = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"', "–": "-", "—": "-"})
 
 AI_BUSY_NOTICE = (
-    "The AI service did not respond in time, so this result comes from ScamSathi's offline safety rules. "
+    "The AI service did not respond in time, so this result comes from Scamurai's offline safety rules. "
     "It is still a useful guide."
 )
 NO_KEY_NOTICE = "Running in offline mode (no AI key configured). This result comes from built-in safety rules."
@@ -181,7 +181,7 @@ def _get_client() -> genai.Client:
 
 
 async def generate_structured(
-    prompt: str,
+    prompt: str | list,
     *,
     system: str,
     schema: type[BaseModel],
@@ -209,7 +209,7 @@ async def generate_structured(
 
 
 async def generate_with_fallback(
-    prompt: str,
+    prompt: str | list,
     *,
     system: str,
     schema: type[BaseModel],

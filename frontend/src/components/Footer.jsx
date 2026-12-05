@@ -9,7 +9,7 @@ export default function Footer() {
         <div className="space-y-3">
           <Logo size="sm" />
           <p className="text-sm leading-relaxed text-slate-400">
-            Your companion (sathi) against scams. ScamSathi explains how a message is trying to manipulate you, so fear never makes the decision.
+            Your guard against scams. Scamurai explains how a message is trying to manipulate you, so fear never makes the decision.
           </p>
         </div>
 

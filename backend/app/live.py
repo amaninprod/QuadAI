@@ -20,7 +20,7 @@ from .redact import redact
 from .schemas import AiCoach, LiveCoachResponse
 from .tactics import risk_level_for
 
-logger = logging.getLogger("scamsathi.live")
+logger = logging.getLogger("scamurai.live")
 
 MIN_TRANSCRIPT_CHARS = 25
 
@@ -54,8 +54,8 @@ LINES: dict[str, dict] = {
             "LOW": "No clear scam signs yet. Keep listening, and never share an OTP.",
         },
         "listening": "Listening. Not enough of the call yet to judge.",
-        "busy": "The AI is slow right now, so these tips come from ScamSathi's offline safety rules.",
-        "offline": "Offline mode: these tips come from ScamSathi's built-in safety rules.",
+        "busy": "The AI is slow right now, so these tips come from Scamurai's offline safety rules.",
+        "offline": "Offline mode: these tips come from Scamurai's built-in safety rules.",
     },
     "hi": {
         "exit": "हम आधिकारिक नंबर पर खुद पुष्टि करेंगे। नमस्ते।",
@@ -77,8 +77,8 @@ LINES: dict[str, dict] = {
             "LOW": "अभी कोई साफ़ खतरा नहीं दिखा। सुनते रहें और कभी OTP न बताएँ।",
         },
         "listening": "सुन रहे हैं। अभी फ़ैसला करने के लिए कॉल का पूरा हिस्सा नहीं मिला।",
-        "busy": "AI अभी धीमा है, इसलिए ये सुझाव ScamSathi के ऑफ़लाइन नियमों से हैं।",
-        "offline": "ऑफ़लाइन मोड: ये सुझाव ScamSathi के सुरक्षा नियमों से हैं।",
+        "busy": "AI अभी धीमा है, इसलिए ये सुझाव Scamurai के ऑफ़लाइन नियमों से हैं।",
+        "offline": "ऑफ़लाइन मोड: ये सुझाव Scamurai के सुरक्षा नियमों से हैं।",
     },
 }
 

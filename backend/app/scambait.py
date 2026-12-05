@@ -20,7 +20,7 @@ from .redact import redact
 from .schemas import AiBait, AiBaitFact, BaitTactic, ScamBaitRequest, ScamBaitResponse
 from .tactics import TACTICS
 
-logger = logging.getLogger("scamsathi.scambait")
+logger = logging.getLogger("scamurai.scambait")
 
 MAX_TURNS = 12
 MAX_REPLY_WORDS = 60

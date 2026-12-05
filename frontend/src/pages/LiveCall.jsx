@@ -471,7 +471,7 @@ export default function LiveCall() {
           </p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-neutral-900 sm:text-4xl">An AI companion on your call</h1>
           <p className="mt-3 text-slate-400">
-            Put a suspicious call on speakerphone. ScamSathi listens to both sides, spots manipulation as it happens and tells you exactly what to say.
+            Put a suspicious call on speakerphone. Scamurai listens to both sides, spots manipulation as it happens and tells you exactly what to say.
             Tap <span className="font-semibold text-slate-200">Speak this for me</span> and the AI says it aloud for you.
           </p>
         </div>
@@ -538,9 +538,9 @@ export default function LiveCall() {
             <h2 className="flex items-center gap-2 font-semibold text-neutral-900">
               <ShieldCheck className="h-4 w-4 text-electric-400" aria-hidden="true" /> Good to know
             </h2>
-            <p>Web browsers cannot read phone calls directly, so ScamSathi listens through the microphone while your call is on speaker.</p>
+            <p>Web browsers cannot read phone calls directly, so Scamurai listens through the microphone while your call is on speaker.</p>
             <p>The AI never speaks on its own. It only says a line when you tap the button, and it will never share your OTP, PIN or bank details.</p>
-            <p>Audio is turned into text by your browser's speech service. ScamSathi does not record or store your call.</p>
+            <p>Audio is turned into text by your browser's speech service. Scamurai does not record or store your call.</p>
             <p className="text-slate-500">The best defence is still simple: if in doubt, hang up and call the official number yourself.</p>
           </div>
         </section>

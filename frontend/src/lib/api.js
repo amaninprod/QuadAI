@@ -13,7 +13,7 @@ const client = axios.create({
 /** Turns any axios failure into one friendly sentence for the UI. */
 export function friendlyError(error) {
   if (error?.code === 'ECONNABORTED') return 'The analysis took too long. Please try again in a moment.';
-  if (!error?.response) return 'Cannot reach the ScamSathi server. Check your internet connection or make sure the backend is running.';
+  if (!error?.response) return 'Cannot reach the Scamurai server. Check your internet connection or make sure the backend is running.';
   const detail = error.response.data?.detail;
   if (typeof detail === 'string') return detail;
   if (error.response.status === 429) return 'Too many checks in a short time. Please wait a minute and try again.';
@@ -93,6 +93,9 @@ export const api = {
       return buildReportFromAnalysis({ text, analysis: base, conversation: conversation || [] });
     }
   },
+
+  /** Call recording -> transcript (audio sent to the backend only after the user consents). */
+  transcribeRecording: (payload) => client.post('/api/intel/transcribe', payload, { timeout: 120000 }).then((r) => r.data),
 
   quiz: () => client.get('/api/quiz').then((r) => asList(r.data, 'scenarios')),
 

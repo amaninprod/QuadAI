@@ -320,3 +320,39 @@ class IntelReport(BaseModel):
     evidenceSummary: list[str]
     engine: Literal["gemini", "demo"]
     model: Optional[str] = None
+
+
+# ---------- Call-recording transcription (feeds the intelligence report) ----------
+
+AudioMime = Literal[
+    "audio/mpeg", "audio/mp4", "audio/x-m4a", "audio/aac", "audio/wav", "audio/ogg", "audio/webm", "audio/flac"
+]
+
+
+class TranscribeRequest(BaseModel):
+    audioBase64: str = Field(..., max_length=14_500_000, description="Base64 audio without a data: prefix.")
+    mimeType: str
+    language: Literal["auto", "en", "hi"] = "auto"
+
+
+class TranscriptLine(BaseModel):
+    speaker: Literal["Caller", "Receiver", "Unknown"]
+    text: str
+
+
+class AiTranscript(BaseModel):
+    lines: list[TranscriptLine]
+    language: str
+    quality: Literal["GOOD", "PARTIAL", "POOR"]
+    notice: str = Field(description="Short note about problems, or empty.")
+
+
+class TranscribeResponse(BaseModel):
+    lines: list[TranscriptLine]
+    transcript: str
+    language: str
+    quality: Literal["GOOD", "PARTIAL", "POOR"]
+    notice: Optional[str] = None
+    engine: Literal["gemini"] = "gemini"
+    model: Optional[str] = None
+

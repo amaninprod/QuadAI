@@ -19,7 +19,7 @@ def offline(monkeypatch):
     monkeypatch.setattr(intel, "settings", offline_settings)
     scambait._cache.clear()
     intel._cache.clear()
-    for limiter in (main.limiter, main.live_limiter, main.bait_limiter, main.intel_limiter):
+    for limiter in (main.limiter, main.live_limiter, main.bait_limiter, main.intel_limiter, main.transcribe_limiter):
         monkeypatch.setattr(limiter, "_hits", type(limiter._hits)(limiter._hits.default_factory))
     analyzer.cache.clear()
     live._cache.clear()
