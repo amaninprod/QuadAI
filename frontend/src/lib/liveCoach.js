@@ -72,3 +72,53 @@ export const DEMO_CALL = [
 export function demoLineToText(line) {
   return `${line.speaker}: ${line.text}`;
 }
+
+/**
+ * How the scripted demo caller reacts to what the user says. Real scammers dodge every
+ * verification step and escalate threats when you try to leave, so each reply shows why
+ * the coach's questions work. The order matters: ending the call is checked first.
+ */
+const CALLER_REPLIES = [
+  {
+    match: /goodbye|good bye|ending (this|the) call|hang(ing)? up|disconnect|bye|अलविदा|कॉल (काट|बंद)|फ़ोन रख/i,
+    text: 'Sir, do not disconnect! If you cut this call, the arrest team will reach your house in thirty minutes!',
+    endsCall: true,
+  },
+  {
+    match: /badge|employee|full name|id number|officer number|बैज|नाम|आईडी/i,
+    text: 'My badge number is not your concern. I am a senior officer. Just follow my instructions and stay on the call.',
+  },
+  {
+    match: /landline|office|call (you )?back|official number|which (department|branch)|दफ़्तर|दफ्तर|ऑफिस|लैंडलाइन|वापस/i,
+    text: 'You cannot call back. This is a confidential CBI line. Disconnecting will be treated as non-cooperation.',
+  },
+  {
+    match: /notice|written|writing|post|police station|in person|visit|नोटिस|लिखित|थाने/i,
+    text: 'There is no time for paperwork. The warrant is already issued. You must transfer the money within one hour.',
+  },
+  {
+    match: /son|daughter|family|husband|wife|brother|adding|बेटा|बेटी|परिवार|पति|पत्नी/i,
+    text: 'No! Do not involve your family. This is a matter of national security. They can also be arrested.',
+  },
+  {
+    match: /bank|branch|बैंक|ब्रांच/i,
+    text: 'Your bank officials are also under investigation. Do not go to the branch. Deal only with me.',
+  },
+  {
+    match: /otp|pin|password|ओटीपी|पिन/i,
+    text: 'The OTP is only for verification. Share it quickly, time is running out.',
+  },
+  {
+    match: /receipt|pay|money|transfer|पैसे|भुगतान/i,
+    text: 'There is no receipt in a secret investigation. Just transfer the amount to the account I give you.',
+  },
+];
+
+const DEFAULT_CALLER_REPLY = 'Stop wasting time, sir. Transfer the money now or face arrest today.';
+
+export const DEMO_NUDGE = 'Hello? Are you still there? Your time is running out. Transfer the money now.';
+
+export function callerReplyFor(userLine) {
+  const reply = CALLER_REPLIES.find((r) => r.match.test(userLine));
+  return reply ? { text: reply.text, endsCall: Boolean(reply.endsCall) } : { text: DEFAULT_CALLER_REPLY, endsCall: false };
+}

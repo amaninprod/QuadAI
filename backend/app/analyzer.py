@@ -101,6 +101,7 @@ def finalize(
     engine: str,
     redactions: int,
     notice: str | None = None,
+    model: str | None = None,
 ) -> AnalysisResponse:
     """Applies the server's own rules on top of whatever the engine returned."""
     score = clamp_score(ai.riskScore)
@@ -124,7 +125,7 @@ def finalize(
         reportingAdvice=REPORTING_ADVICE if suspicious else LOW_RISK_REPORTING_ADVICE,
         limitations=_clip(ai.limitations, 400),
         engine=engine,
-        model=settings.gemini_model if engine == "gemini" else None,
+        model=(model or settings.gemini_model) if engine == "gemini" else None,
         notice=notice,
         redactions=redactions,
         analyzedText=analysed_text,
@@ -207,13 +208,42 @@ async def generate_structured(
     return schema.model_validate_json("".join(p.text or "" for p in parts))
 
 
-async def ask_gemini(prompt: str) -> AiAnalysis:
-    return await generate_structured(
+async def generate_with_fallback(
+    prompt: str,
+    *,
+    system: str,
+    schema: type[BaseModel],
+    chain: list[tuple[str, int | None]],
+    total_timeout_seconds: float,
+) -> tuple[BaseModel, str]:
+    """Tries each (model, thinking budget) in turn within one overall deadline. Returns (result, model used)."""
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + total_timeout_seconds
+    last_error: Exception = TimeoutError("no model attempted")
+    for index, (model, budget) in enumerate(chain):
+        remaining = deadline - loop.time()
+        if remaining < 1:
+            break
+        # Leave the later models some time: the first attempt gets at most two thirds of the budget.
+        attempt = remaining if index == len(chain) - 1 else max(1.0, remaining * 2 / 3)
+        try:
+            result = await generate_structured(
+                prompt, system=system, schema=schema, model=model, timeout_seconds=attempt, thinking_budget=budget
+            )
+            return result, model
+        except Exception as exc:
+            last_error = exc
+            logger.info("Model %s failed (%s %s), trying next", model, type(exc).__name__, getattr(exc, "code", ""))
+    raise last_error
+
+
+async def ask_gemini(prompt: str) -> tuple[AiAnalysis, str]:
+    return await generate_with_fallback(
         prompt,
         system=SYSTEM_PROMPT,
         schema=AiAnalysis,
-        model=settings.gemini_model,
-        timeout_seconds=settings.gemini_timeout_seconds + 2,
+        chain=[(settings.gemini_model, None), *settings.gemini_fallback_models],
+        total_timeout_seconds=settings.gemini_timeout_seconds + 2,
     )
 
 
@@ -227,8 +257,8 @@ async def analyze_message(message: str, channel: str = "auto", category_hint: st
 
     if settings.ai_enabled:
         try:
-            ai = await ask_gemini(build_user_prompt(redacted, channel, category_hint))
-            result = finalize(ai, analysed_text=redacted, engine="gemini", redactions=redactions)
+            ai, model = await ask_gemini(build_user_prompt(redacted, channel, category_hint))
+            result = finalize(ai, analysed_text=redacted, engine="gemini", redactions=redactions, model=model)
             cache.set(key, result)
             return result
         except Exception as exc:  # network, quota, timeout or malformed output: never fail the user

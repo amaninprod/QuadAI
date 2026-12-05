@@ -78,7 +78,7 @@ def test_gemini_path_redacts_before_sending_and_caches(monkeypatch):
 
     async def fake_gemini(prompt):
         prompts.append(prompt)
-        return _ai()
+        return _ai(), "gemini-test"
 
     monkeypatch.setattr(analyzer, "ask_gemini", fake_gemini)
     message = "CBI here. Call 9876543210 and transfer money now or face arrest."
@@ -88,7 +88,25 @@ def test_gemini_path_redacts_before_sending_and_caches(monkeypatch):
     assert "9876543210" not in prompts[0] and "[PHONE]" in prompts[0]
     assert len(prompts) == 1
     assert first.engine == "gemini" and first.cached is False and second.cached is True
-    assert first.redactions == 1
+    assert first.redactions == 1 and first.model == "gemini-test"
+
+
+def test_fallback_chain_moves_to_next_model(monkeypatch):
+    calls = []
+
+    async def flaky(prompt, *, model, **kwargs):
+        calls.append(model)
+        if model == "first":
+            raise RuntimeError("429 quota")
+        return _ai()
+
+    monkeypatch.setattr(analyzer, "generate_structured", flaky)
+    result, used = asyncio.run(
+        analyzer.generate_with_fallback(
+            "p", system="s", schema=AiAnalysis, chain=[("first", None), ("second", 0)], total_timeout_seconds=5
+        )
+    )
+    assert calls == ["first", "second"] and used == "second" and result.riskScore == 85
 
 
 def test_gemini_failure_falls_back_to_offline_rules(monkeypatch):

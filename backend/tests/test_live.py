@@ -111,3 +111,53 @@ def test_safety_filter():
     assert not live.is_safe_to_say("You are a liar and a cheat.")
     assert not live.is_safe_to_say("Do not hang up, just send the OTP now.")
     assert all(live.is_safe_to_say(line) for lines in live.LINES.values() for line in lines["doNot"] + lines["ask"])
+
+
+def test_high_risk_verdict_is_reused_for_the_rest_of_the_call(monkeypatch):
+    calls = []
+
+    async def fake(prompt):
+        calls.append(prompt)
+        return _coach()
+
+    monkeypatch.setattr(live, "settings", Settings(gemini_api_key="test-key"))
+    monkeypatch.setattr(live, "ask_gemini_live", fake)
+    first = asyncio.run(live.coach_call(SCAM_CALL))
+    later = asyncio.run(live.coach_call(SCAM_CALL + " sir are you still there please answer"))
+    assert len(calls) == 1 and first.shouldHangUp and later.shouldHangUp
+    assert later.analyzedText.endswith("please answer")
+
+
+def test_sticky_verdict_refreshes_after_the_call_grows_but_never_drops_below_high(monkeypatch):
+    replies = [_coach(scamCategory="Courier / Parcel Scam"), _coach(riskScore=20, scamCategory="Digital Arrest Scam")]
+    calls = []
+
+    async def fake(prompt):
+        calls.append(prompt)
+        return replies[len(calls) - 1]
+
+    monkeypatch.setattr(live, "settings", Settings(gemini_api_key="test-key"))
+    monkeypatch.setattr(live, "ask_gemini_live", fake)
+    asyncio.run(live.coach_call(SCAM_CALL))
+    grown = SCAM_CALL + " caller: you are under digital arrest, share the otp now" * 8
+    later = asyncio.run(live.coach_call(grown))
+    assert len(calls) == 2
+    assert later.scamCategory == "Digital Arrest Scam"
+    assert later.riskLevel == "HIGH" and later.shouldHangUp and later.sayThis.endswith("Goodbye.")
+
+
+def test_sticky_verdict_survives_a_failed_refresh(monkeypatch):
+    calls = []
+
+    async def fake(prompt):
+        calls.append(prompt)
+        if len(calls) > 1:
+            raise TimeoutError
+        return _coach()
+
+    monkeypatch.setattr(live, "settings", Settings(gemini_api_key="test-key"))
+    monkeypatch.setattr(live, "ask_gemini_live", fake)
+    asyncio.run(live.coach_call(SCAM_CALL))
+    later = asyncio.run(live.coach_call(SCAM_CALL + " hello are you listening to me" * 15))
+    assert len(calls) == 2 and later.engine == "gemini" and later.riskLevel == "CRITICAL"
+

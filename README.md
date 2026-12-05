@@ -15,7 +15,7 @@ Paste or describe the message, call or email. ScamSathi returns:
 - **A risk score and level** (LOW, MEDIUM, HIGH or CRITICAL) with a likely scam category.
 - **The manipulation tactics in use**, each with the **exact words quoted from the message** and a one-line explanation of why the trick works on people. Examples: Authority Impersonation, Fear Induction, Isolation & Secrecy, OTP & Credential Harvesting.
 - **What to do now**: three to five concrete steps written for a frightened 70-year-old, plus the 1930 helpline and cybercrime.gov.in when the risk is high.
-- **Live Call Shield**: during a speakerphone call, the browser transcribes the conversation and ScamSathi coaches the user every few seconds with a risk alert, one calm line to say aloud (an exit line once the risk is high), verification questions that expose an impostor, and specific "do not" warnings, in English or Hindi.
+- **Live Call Shield** (`/live`): during a speakerphone call, the browser transcribes the conversation with the Web Speech API (Chrome or Edge). It cannot read phone calls directly; it listens through the microphone. ScamSathi then coaches the user every few seconds with a risk alert, one calm line to say aloud (an exit line once the risk is high), verification questions that expose an impostor, and specific "do not" warnings, in English or Hindi. The user can tap a line to have the browser speak it aloud, and a scripted demo call shows the feature without a real scammer.
 - **A practice simulator**: realistic scenarios where users spot the red flags themselves and learn the pattern before a scammer tries it.
 
 ## How it works
@@ -40,7 +40,7 @@ Browser (React)  ──POST /api/analyze──▶  FastAPI
                                    AnalysisResponse ──▶ highlighted message, tactic cards, action plan
 ```
 
-If Gemini times out, hits a quota or returns malformed output, the same request falls back to an **offline rule engine** (`backend/app/demo.py`) that produces the same response shape with verbatim evidence. The user always gets an answer, and the UI says which engine produced it.
+Each request walks a **model chain**: `gemini-3.5-flash`, then `gemini-3-flash-preview`, then `gemini-3.1-flash-lite`, all within one deadline. A rate-limited or overloaded model therefore hands over to the next one instead of failing. Live Call Shield uses a faster chain that starts with `gemini-3.1-flash-lite` and responds in about 2.5 s. Once a call reaches HIGH risk, ScamSathi reuses that verdict for the rest of the call. Unchanged transcripts are served from cache, so a call in progress costs only a few model requests. If every model times out, hits a quota or returns malformed output, the request falls back to an **offline rule engine** (`backend/app/demo.py`) that produces the same response shape with verbatim evidence. The user always gets an answer, and the UI says which engine produced it.
 
 ## Responsible AI, security and privacy
 

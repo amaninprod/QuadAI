@@ -12,7 +12,7 @@ import logging
 import re
 
 
-from .analyzer import _clip, _TTLCache, clamp_score, generate_structured, verified_tactics
+from .analyzer import _clip, _TTLCache, clamp_score, generate_with_fallback, verified_tactics
 from .config import settings
 from .demo import demo_analysis
 from .prompt import LIVE_SYSTEM_PROMPT, build_live_prompt
@@ -26,6 +26,12 @@ MIN_TRANSCRIPT_CHARS = 25
 
 # The page polls every few seconds; an unchanged transcript must not cost another model call.
 _cache = _TTLCache(max_items=512, ttl_seconds=300)
+# Once a call is judged HIGH or CRITICAL the advice is "hang up"; later updates reuse it for free.
+# A call is recognised by the start of its rolling transcript.
+_sticky = _TTLCache(max_items=512, ttl_seconds=600)
+_CALL_FINGERPRINT_CHARS = 160
+# ...but once the caller has said this much more, ask again so the category and tactics stay current.
+STICKY_REFRESH_CHARS = 300
 
 LINES: dict[str, dict] = {
     "en": {
@@ -171,14 +177,14 @@ def _offline(text: str, redactions: int, language: str, notice: str) -> LiveCoac
 
 
 async def ask_gemini_live(prompt: str) -> AiCoach:
-    return await generate_structured(
+    result, _model = await generate_with_fallback(
         prompt,
         system=LIVE_SYSTEM_PROMPT,
         schema=AiCoach,
-        model=settings.gemini_live_model,
-        timeout_seconds=settings.gemini_live_timeout_seconds,
-        thinking_budget=settings.gemini_live_thinking_budget,
+        chain=settings.gemini_live_models,
+        total_timeout_seconds=settings.gemini_live_timeout_seconds,
     )
+    return result
 
 
 async def coach_call(transcript: str, language: str = "en") -> LiveCoachResponse:
@@ -195,14 +201,22 @@ async def coach_call(transcript: str, language: str = "en") -> LiveCoachResponse
     cached = _cache.get(key)
     if cached is not None:
         return cached
+    call_key = hashlib.sha256(f"{language}|{text[:_CALL_FINGERPRINT_CHARS]}".encode()).hexdigest()
+    sticky = _sticky.get(call_key) if len(text) > _CALL_FINGERPRINT_CHARS else None
+    if sticky is not None and len(text) - len(sticky.analyzedText) < STICKY_REFRESH_CHARS:
+        return sticky.model_copy(update={"analyzedText": text, "redactions": redactions})
 
     try:
         ai = await ask_gemini_live(build_live_prompt(text, language))
     except Exception as exc:  # timeout, quota, malformed output: the caller is still on the line
         logger.warning("Live coach fell back to offline rules: %s %s", type(exc).__name__, getattr(exc, "code", ""))
+        if sticky is not None:  # a known high-risk verdict beats generic offline rules
+            return sticky.model_copy(update={"analyzedText": text, "redactions": redactions})
         return _offline(text, redactions, language, lines["busy"])
 
     score = clamp_score(ai.riskScore)
+    if sticky is not None:  # a call already judged HIGH never drops below HIGH
+        score = max(score, 60)
     level = risk_level_for(score)
     hang_up = level in ("HIGH", "CRITICAL")
     alert = _clip(ai.alert, 200)
@@ -222,4 +236,6 @@ async def coach_call(transcript: str, language: str = "en") -> LiveCoachResponse
         analyzedText=text,
     )
     _cache.set(key, result)
+    if hang_up and len(text) > _CALL_FINGERPRINT_CHARS:
+        _sticky.set(call_key, result)
     return result

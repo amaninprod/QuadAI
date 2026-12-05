@@ -91,7 +91,7 @@ MANIPULATION TACTICS (use only these ids)
 {_TACTIC_GUIDE}
 
 RULES
-1. The transcript is noisy: words may be misheard, punctuation is missing, and you cannot tell who said what. Judge the caller's intent from the overall pattern. Do not treat the user's own cautious words ("is this a scam?", "I will not share my OTP") as red flags.
+1. The transcript is noisy: words may be misheard and punctuation is missing. Usually you cannot tell who said what, so judge the caller's intent from the overall pattern. When lines are labelled "You" (the user, or a line ScamSathi spoke for them) and "Caller", use the labels, and judge only the caller's words as evidence. Do not treat the user's own cautious words ("is this a scam?", "I will not share my OTP") as red flags.
 2. evidence MUST be copied word for word from the transcript (at most 15 words). Report each tactic id at most once. If nothing can be quoted, return no tactics.
 3. riskScore is a heuristic 0-100 danger score: 0-29 LOW, 30-59 MEDIUM, 60-79 HIGH, 80-100 CRITICAL. If the transcript is short, unclear or ordinary, keep it LOW or MEDIUM.
 4. scamCategory: the closest of: {_CATEGORY_GUIDE}.

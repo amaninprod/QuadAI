@@ -19,6 +19,8 @@ def offline(monkeypatch):
         monkeypatch.setattr(limiter, "_hits", type(limiter._hits)(limiter._hits.default_factory))
     analyzer.cache.clear()
     live._cache.clear()
+    live._sticky.clear()
     yield
     analyzer.cache.clear()
     live._cache.clear()
+    live._sticky.clear()

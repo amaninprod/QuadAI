@@ -1,7 +1,7 @@
 import { Info } from 'lucide-react';
 
 const TEXT =
-  'AI analysis is an indicator, not a guarantee of fraud or safety. ScamSathi analyses only the text you paste. It cannot verify who sent it, monitor live calls or block transactions.';
+  'AI analysis is an indicator, not a guarantee of fraud or safety. ScamSathi analyses only the text you paste or the speech it hears through your microphone on speakerphone. It cannot verify who is calling, read phone calls directly or block transactions.';
 
 export default function Disclaimer({ compact = false }) {
   if (compact) return <p className="max-w-2xl">{TEXT}</p>;

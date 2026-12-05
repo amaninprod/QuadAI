@@ -20,9 +20,15 @@ def _split_csv(value: str) -> list[str]:
     return [item.strip() for item in value.split(",") if item.strip()]
 
 
-def _optional_int(value: str) -> Optional[int]:
-    value = value.strip()
-    return int(value) if value else None
+ModelSpec = tuple[str, Optional[int]]  # (model id, thinking budget or None for the model default)
+
+
+def _model_chain(value: str) -> list[ModelSpec]:
+    chain: list[ModelSpec] = []
+    for item in _split_csv(value):
+        name, _, budget = item.partition(":")
+        chain.append((name.strip(), int(budget) if budget.strip() else None))
+    return chain
 
 
 @dataclass(frozen=True)
@@ -35,13 +41,21 @@ class Settings:
     max_message_chars: int = field(default_factory=lambda: int(os.getenv("MAX_MESSAGE_CHARS", "5000")))
     min_message_chars: int = 8
     rate_limit_per_minute: int = field(default_factory=lambda: int(os.getenv("RATE_LIMIT_PER_MINUTE", "20")))
-    # Live Call Shield: small, fast responses while the call is still going.
-    gemini_live_model: str = field(default_factory=lambda: os.getenv("GEMINI_LIVE_MODEL", "gemini-3.5-flash").strip())
+    # Tried in order when the previous model is rate-limited, overloaded or slow. Each free-tier model has
+    # its own quota, so a chain keeps answers coming from the AI instead of the offline rules.
+    gemini_fallback_models: list[ModelSpec] = field(
+        default_factory=lambda: _model_chain(
+            os.getenv("GEMINI_FALLBACK_MODELS", "gemini-3-flash-preview,gemini-3.1-flash-lite")
+        )
+    )
+    # Live Call Shield: small, fast responses while the call is still going. "model:budget" sets thinking.
+    gemini_live_models: list[ModelSpec] = field(
+        default_factory=lambda: _model_chain(
+            os.getenv("GEMINI_LIVE_MODELS", "gemini-3.1-flash-lite,gemini-3.5-flash:0,gemini-3-flash-preview:0")
+        )
+    )
     gemini_live_timeout_seconds: float = field(
         default_factory=lambda: float(os.getenv("GEMINI_LIVE_TIMEOUT_SECONDS", "12"))
-    )
-    gemini_live_thinking_budget: Optional[int] = field(
-        default_factory=lambda: _optional_int(os.getenv("GEMINI_LIVE_THINKING_BUDGET", "0"))
     )
     live_rate_limit_per_minute: int = field(
         default_factory=lambda: int(os.getenv("LIVE_RATE_LIMIT_PER_MINUTE", "30"))

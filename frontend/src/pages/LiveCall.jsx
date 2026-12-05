@@ -21,7 +21,9 @@ import ErrorBanner from '../components/ErrorBanner.jsx';
 import { TACTIC_ICONS } from '../components/TacticCard.jsx';
 import { api, friendlyError } from '../lib/api.js';
 import { RISK_STYLES } from '../lib/risk.js';
-import { DEMO_CALL, demoLineToText } from '../lib/liveCoach.js';
+import { DEMO_CALL, DEMO_NUDGE, callerReplyFor } from '../lib/liveCoach.js';
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 import { speak, stopSpeaking, ttsSupported, useSpeechRecognition } from '../lib/speech.js';
 
 // Gentle on the shared Gemini quota: at most one request in flight, >= 9 s apart,
@@ -206,6 +208,8 @@ export default function LiveCall() {
   const totalCharsRef = useRef(0);
   const lastSentCharsRef = useRef(0);
   const demoRunRef = useRef(0);
+  const demoInboxRef = useRef([]);
+  const [endedSafely, setEndedSafely] = useState(false);
   const scrollRef = useRef(null);
   const idRef = useRef(0);
 
@@ -283,6 +287,8 @@ export default function LiveCall() {
     setSegments([]);
     setCoach(null);
     setError('');
+    setEndedSafely(false);
+    setSpeakingText('');
     lastSentRef.current = '';
     lastSentCharsRef.current = 0;
     lastAtRef.current = 0;
@@ -296,29 +302,80 @@ export default function LiveCall() {
     recognition.start();
   }
 
+  /** Adds a line to the transcript and reads it aloud (caller in a deeper voice). */
+  async function sayLine(speaker, text) {
+    addSegment(speaker, text);
+    const isCaller = speaker === 'Caller';
+    const spoke = await speak(text, {
+      lang: isCaller ? 'en-IN' : language.speech,
+      caller: isCaller,
+      pitch: isCaller ? 0.85 : 1.05,
+      rate: 1.02,
+    });
+    if (!spoke) await sleep(2000);
+    await sleep(350);
+  }
+
+  /**
+   * Interactive scripted demo. The caller plays the script, but whenever the user taps a
+   * "Speak" button the caller finishes its sentence, hears the line and reacts to it.
+   */
   async function startDemo() {
     resetSession();
     setMode('demo');
     const run = Date.now();
     demoRunRef.current = run;
-    for (const line of DEMO_CALL) {
-      if (demoRunRef.current !== run) return;
-      addSegment(line.speaker, line.text);
-      // Read the caller aloud in a different voice so the demo feels like a real call.
-      const spoke = await speak(line.text, {
-        lang: 'en-IN',
-        caller: line.speaker === 'Caller',
-        pitch: line.speaker === 'Caller' ? 0.85 : 1.05,
-        rate: 1.02,
-      });
-      if (!spoke) await new Promise((r) => setTimeout(r, 2500));
-      await new Promise((r) => setTimeout(r, 400));
+    demoInboxRef.current = [];
+    let script = 0;
+    let idleSince = Date.now();
+    let nudged = false;
+
+    while (demoRunRef.current === run) {
+      const userLine = demoInboxRef.current.shift();
+      if (userLine) {
+        await sayLine('You (AI voice)', userLine);
+        setSpeakingText('');
+        if (demoRunRef.current !== run) return;
+        const reply = callerReplyFor(userLine);
+        await sayLine('Caller', reply.text);
+        idleSince = Date.now();
+        if (reply.endsCall) {
+          finishDemo(run);
+          return;
+        }
+        continue;
+      }
+      if (script < DEMO_CALL.length) {
+        const line = DEMO_CALL[script];
+        script += 1;
+        await sayLine(line.speaker, line.text);
+        if (script === DEMO_CALL.length) {
+          idleSince = Date.now();
+          requestCoaching(true);
+        }
+        continue;
+      }
+      if (!nudged && Date.now() - idleSince > 15000) {
+        nudged = true;
+        await sayLine('Caller', DEMO_NUDGE);
+        idleSince = Date.now();
+        continue;
+      }
+      await sleep(250);
     }
-    if (demoRunRef.current === run) requestCoaching(true);
+  }
+
+  function finishDemo(run) {
+    if (demoRunRef.current !== run) return;
+    demoRunRef.current = 0;
+    setMode('idle');
+    setEndedSafely(true);
+    requestCoaching(true);
   }
 
   function stopAll() {
     demoRunRef.current = 0;
+    demoInboxRef.current = [];
     stopSpeaking();
     recognition.stop();
     setSpeakingText('');
@@ -328,8 +385,13 @@ export default function LiveCall() {
   }
 
   async function speakForMe(text) {
-    if (!text) return;
+    if (!text || speakingText) return;
     setSpeakingText(text);
+    if (mode === 'demo' && demoRunRef.current) {
+      // The demo caller hears the line after its current sentence and replies to it.
+      demoInboxRef.current.push(text);
+      return;
+    }
     ignoreRef.current = true; // don't transcribe our own AI voice as the caller
     await speak(text, { lang: language.speech });
     addSegment('You (AI voice)', text);
@@ -339,9 +401,14 @@ export default function LiveCall() {
     setSpeakingText('');
   }
 
-  useEffect(() => () => {
-    demoRunRef.current = 0;
+  // Speech only ever starts from a button tap. On open, clear anything left in the browser's
+  // speech queue (e.g. a demo started in another tab); on leave, stop the demo and any speech.
+  useEffect(() => {
     stopSpeaking();
+    return () => {
+      demoRunRef.current = 0;
+      stopSpeaking();
+    };
   }, []);
 
   const elapsed = startedAt && active ? Math.max(0, Math.floor((now - startedAt) / 1000)) : 0;
@@ -483,6 +550,16 @@ export default function LiveCall() {
             </div>
           </div>
 
+          {endedSafely && !active && (
+            <div role="status" className="mt-4 flex items-start gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100">
+              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" aria-hidden="true" />
+              <span>
+                <span className="font-semibold">You ended the call safely.</span> Notice how the caller dodged every check and threatened you when you
+                tried to leave. Real officers never do that. If you shared anything, call 1930 now.
+              </span>
+            </div>
+          )}
+
           {shownError && (
             <div className="mt-4">
               <ErrorBanner message={shownError} />
@@ -502,7 +579,7 @@ export default function LiveCall() {
               />
             </div>
 
-            <section className="card flex flex-col p-5 lg:order-1 lg:col-span-3" aria-labelledby="transcript-title">
+            <section className="card flex flex-col p-5 lg:sticky lg:top-20 lg:order-1 lg:col-span-3 lg:self-start" aria-labelledby="transcript-title">
               <div className="mb-3 flex items-center justify-between">
                 <h2 id="transcript-title" className="flex items-center gap-2 text-sm font-semibold text-white">
                   {active ? <Mic className="h-4 w-4 text-red-300" aria-hidden="true" /> : <MicOff className="h-4 w-4 text-slate-500" aria-hidden="true" />}
@@ -510,7 +587,7 @@ export default function LiveCall() {
                 </h2>
                 <span className="text-xs text-slate-500">Both sides of the call</span>
               </div>
-              <div ref={scrollRef} className="h-[28rem] space-y-3 overflow-y-auto rounded-xl bg-ink-950/70 p-4" aria-live="polite">
+              <div ref={scrollRef} className="h-112 space-y-3 overflow-y-auto rounded-xl bg-ink-950/70 p-4" aria-live="polite">
                 {segments.length === 0 && !recognition.interim && (
                   <p className="text-sm text-slate-500">{mode === 'demo' ? 'The demo call is starting…' : 'Start talking. The words will appear here.'}</p>
                 )}
