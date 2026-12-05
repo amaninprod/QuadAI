@@ -1,0 +1,22 @@
+{
+  "name": "scam-pause",
+  "version": "1.0.0",
+  "description": "Pause: an AI co-pilot that helps people spot and stop pressure scams (digital arrest, fake police, KYC, courier, job, cloned-voice) in the moment.",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch --env-file-if-exists=.env src/server.js",
+    "test": "node --test"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@google/genai": "^3.7.0",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0"
+  }
+}

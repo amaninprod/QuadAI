@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pause: a second listener for scary calls</title>
+  <meta name="description" content="Pause listens to a suspicious call with you, spots scam pressure tactics in real time and helps you stop before any money or data is lost.">
+  <meta name="theme-color" content="#0f1b2d">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Pause home">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" /><rect x="10" y="9" width="4" height="14" rx="1.5" /><rect x="18" y="9" width="4" height="14" rx="1.5" /></svg>
+      <span>Pause</span>
+    </a>
+    <button id="settings-btn" class="link-btn" type="button" aria-haspopup="dialog">
+      <span aria-hidden="true">👤</span> <span id="settings-label">Add a trusted person</span>
+    </button>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <!-- Home -->
+    <section id="home" class="view" aria-labelledby="home-title">
+      <h1 id="home-title">Is someone pressuring you right now?</h1>
+      <p class="lede">Put the call on speaker. Pause listens with you and warns you the moment it sounds like a scam.</p>
+
+      <button id="listen-btn" class="btn btn-primary btn-huge" type="button">
+        <span aria-hidden="true">🎧</span> Listen to my call
+      </button>
+
+      <div class="secondary-actions">
+        <button id="message-btn" class="btn btn-secondary" type="button"><span aria-hidden="true">💬</span> Check a message</button>
+        <button id="demo-btn" class="btn btn-secondary" type="button"><span aria-hidden="true">▶</span> Watch a demo scam call</button>
+      </div>
+
+      <ul class="promises" aria-label="How Pause protects you">
+        <li><strong>Works in the moment.</strong> No copying or pasting while someone is shouting at you.</li>
+        <li><strong>Private.</strong> Nothing is recorded or stored. OTPs, Aadhaar, card and phone numbers are hidden before anything is checked.</li>
+        <li><strong>Never alone.</strong> One tap reaches your trusted person, or 1930, the National Cyber Crime Helpline.</li>
+      </ul>
+    </section>
+
+    <!-- Live session (call, demo or message) -->
+    <section id="session" class="view" aria-labelledby="session-title" hidden>
+      <h1 id="session-title" class="session-title" tabindex="-1">Checking your call</h1>
+
+      <div id="status-row" class="status-row">
+        <span id="status-dot" class="status-dot" aria-hidden="true"></span>
+        <p id="status-text" role="status">Starting…</p>
+      </div>
+      <p id="notice" class="notice" role="alert" hidden></p>
+
+      <form id="message-form" class="message-form" hidden>
+        <label for="message-input">Paste the message, or describe what the caller is saying</label>
+        <textarea id="message-input" rows="5" maxlength="6000" required></textarea>
+        <div class="examples" aria-label="Example messages">
+          <span class="examples-label">Try an example:</span>
+          <button type="button" class="chip" data-example="parcel">Parcel SMS</button>
+          <button type="button" class="chip" data-example="family">"Mum, new number"</button>
+          <button type="button" class="chip" data-example="kyc">KYC expired</button>
+          <button type="button" class="chip" data-example="safe">A normal message</button>
+        </div>
+        <button id="check-btn" class="btn btn-primary" type="submit">Check it</button>
+      </form>
+
+      <div id="result" class="meter-card" data-level="idle">
+        <div class="meter-head">
+          <span class="meter-title">Scam pressure</span>
+          <span class="meter-number"><strong id="risk-value">0</strong><span aria-hidden="true">/100</span></span>
+        </div>
+        <div id="meter" class="meter" role="meter" aria-label="Scam pressure" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0 out of 100">
+          <div id="meter-fill" class="meter-fill"></div>
+        </div>
+        <p id="verdict" class="verdict">Nothing worrying yet</p>
+        <p id="summary" class="summary"></p>
+        <p id="source-note" class="source-note"></p>
+      </div>
+
+      <h2 class="section-title">What Pause noticed</h2>
+      <p id="tactics-empty" class="muted">No warning signs yet.</p>
+      <ul id="tactics" class="tactics"></ul>
+
+      <div id="steps-box" class="steps-box" hidden>
+        <h2 class="section-title">What to do</h2>
+        <ol id="steps" class="steps"></ol>
+      </div>
+
+      <details id="transcript-box" class="transcript-box">
+        <summary>What Pause heard</summary>
+        <div id="transcript" class="transcript"></div>
+      </details>
+
+      <div class="session-actions">
+        <button id="help-btn" class="btn btn-danger" type="button"><span aria-hidden="true">🆘</span> I need help now</button>
+        <button id="stop-btn" class="btn btn-secondary" type="button">Stop and go back</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Circuit breaker: interrupts the scam at high risk -->
+  <dialog id="breaker" class="breaker" role="alertdialog" aria-labelledby="breaker-title" aria-describedby="breaker-summary">
+    <div class="breaker-inner">
+      <p class="breaker-kicker"><span aria-hidden="true">⚠</span> Warning</p>
+      <h2 id="breaker-title" tabindex="-1">STOP. This sounds like a scam.</h2>
+      <p id="breaker-summary" class="breaker-summary"></p>
+
+      <div class="say-this">
+        <p class="say-label">Say this, then hang up:</p>
+        <p id="say-this" class="say-text"></p>
+      </div>
+
+      <p class="breaker-rule">Do not send money. Do not share any OTP or PIN.</p>
+
+      <div class="breaker-actions">
+        <a id="call-trusted" class="btn btn-light btn-big" href="#"><span aria-hidden="true">📞</span> <span id="call-trusted-label">Call my trusted person</span></a>
+        <a id="whatsapp-trusted" class="btn btn-light btn-big" href="#" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">💬</span> Tell family on WhatsApp</a>
+        <a class="btn btn-light btn-big" href="tel:1930"><span aria-hidden="true">🚨</span> Call 1930 Cyber Crime Helpline</a>
+        <a class="btn btn-outline-light" href="https://cybercrime.gov.in" target="_blank" rel="noopener noreferrer">Report at cybercrime.gov.in</a>
+      </div>
+
+      <div class="breaker-footer">
+        <button id="read-aloud-btn" class="btn btn-outline-light" type="button"><span aria-hidden="true">🔊</span> Read this to me</button>
+        <button id="breaker-close" class="btn btn-outline-light" type="button">I am safe, go back</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Trusted person settings -->
+  <dialog id="settings" class="settings" aria-labelledby="settings-title">
+    <form id="settings-form" method="dialog">
+      <h2 id="settings-title">Your trusted person</h2>
+      <p>Scammers try to keep you alone. Choose someone Pause can help you reach with one tap.</p>
+      <label for="trusted-name">Their name</label>
+      <input id="trusted-name" name="name" autocomplete="off" maxlength="40" placeholder="For example: Priya (daughter)">
+      <label for="trusted-phone">Their phone number</label>
+      <input id="trusted-phone" name="phone" type="tel" inputmode="tel" autocomplete="off" maxlength="20" placeholder="+91 98765 43210" pattern="[+0-9 ()-]{8,20}">
+      <p class="fine">Saved only on this phone. Never sent anywhere.</p>
+      <div class="dialog-actions">
+        <button class="btn btn-secondary" value="cancel" formnovalidate>Cancel</button>
+        <button class="btn btn-primary" value="save">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
