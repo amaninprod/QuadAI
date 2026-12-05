@@ -16,7 +16,8 @@ Paste or describe the message, call or email. ScamSathi returns:
 - **The manipulation tactics in use**, each with the **exact words quoted from the message** and a one-line explanation of why the trick works on people. Examples: Authority Impersonation, Fear Induction, Isolation & Secrecy, OTP & Credential Harvesting.
 - **What to do now**: three to five concrete steps written for a frightened 70-year-old, plus the 1930 helpline and cybercrime.gov.in when the risk is high.
 - **Live Call Shield** (`/live`): during a speakerphone call, the browser transcribes the conversation with the Web Speech API (Chrome or Edge). It cannot read phone calls directly; it listens through the microphone. ScamSathi then coaches the user every few seconds with a risk alert, one calm line to say aloud (an exit line once the risk is high), verification questions that expose an impostor, and specific "do not" warnings, in English or Hindi. The user can tap a line to have the browser speak it aloud, and a scripted demo call shows the feature without a real scammer.
-- **ScamBait: Turn the Tables**: a simulated chat in which ScamSathi drafts harmless replies to a scammer in one of three personas (Confused Uncle, Curious Detective, Overly Polite). As the conversation goes on, it shows each tactic, the identity the scammer claims and their likely next move. Nothing is ever sent. The server rejects any draft that contains numbers, links or personal data, agrees to pay or install, provokes the scammer, or claims to be an official.
+- **ScamBait: Turn the Tables** (`/scambait`, or the "Outsmart This Scammer" button on any suspicious result): a simulated chat in which ScamSathi drafts harmless replies to a scammer in one of three personas (Confused Uncle, Curious Detective, Overly Polite). As the conversation goes on, it shows each tactic, the identity the scammer claims and their likely next move. Nothing is ever sent. The server rejects any draft that contains numbers, links or personal data, agrees to pay or install, provokes the scammer, or claims to be an official.
+- **Scam Intelligence report**: a structured case file covering the impersonated identity, the sensitive data and payments demanded, threats and promises, urgency, tactics, a timeline and the scammer's likely next move. It is ready to share with family, a bank or the police. Every finding says whether it was observed (a quote the server checked word for word), inferred or unknown.
 - **A practice simulator**: realistic scenarios where users spot the red flags themselves and learn the pattern before a scammer tries it.
 
 ## How it works
@@ -74,6 +75,7 @@ The score is a heuristic danger rating, not a probability of fraud, and the UI s
 | `GET /api/tactics` | The manipulation-tactic taxonomy |
 | `POST /api/live/coach` | `{transcript, language}` → real-time call coaching (`alert`, `sayThis`, `askThis`, `doNot`, `shouldHangUp`) |
 | `POST /api/scambait/respond` | ScamBait simulator: a safe persona reply to a scammer (never sent anywhere), plus the tactics, claimed identity and likely next move |
+| `POST /api/intel/report` | Scam Intelligence report built from a message, an X-Ray result or a ScamBait chat. Every finding is labelled observed (quote checked by the server), inferred or unknown |
 | `GET /api/quiz` | Practice scenarios (without answers) |
 | `POST /api/quiz/check` | `{scenarioId, selectedOptionIds}` → score and explanations |
 

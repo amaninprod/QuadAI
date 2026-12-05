@@ -58,6 +58,25 @@ _NEXT_MOVE = {
     "Utility Disconnection Scam": "Request to pay a pending bill through a link",
 }
 
+# When the model names a tactic id instead of a move, say it in plain words.
+_TACTIC_AS_MOVE = {
+    "authority_impersonation": "Claim to be a senior officer or official to sound more convincing",
+    "fear_induction": "Threaten arrest, a legal case or a blocked account",
+    "artificial_urgency": "Set a tight deadline so you have no time to check",
+    "isolation_secrecy": "Tell you to keep it secret and stay on the call",
+    "trust_exploitation": "Use official-looking details or a familiar name to gain trust",
+    "financial_pressure": "Ask you to pay a fee or transfer money",
+    "emotional_manipulation": "Play on your fear, guilt or love for family",
+    "credential_harvesting": "Ask for your OTP, PIN, card details or an app install",
+    "reward_greed": "Promise a refund, prize or easy money",
+}
+
+
+def _plain_move(text: str) -> str:
+    key = re.sub(r"[^a-z_]", "", text.strip().lower().replace(" ", "_"))
+    return _TACTIC_AS_MOVE.get(key, text)
+
+
 _DIGITS = re.compile(r"\d")
 _CONTACT = re.compile(r"https?://|www\.|@|\[(PHONE|CODE|EMAIL|UPI_ID|AADHAAR|PAN|CARD_NUMBER|ACCOUNT_NUMBER)\]", re.I)
 _OFFICIAL_CLAIM = re.compile(
@@ -176,7 +195,7 @@ async def respond(body: ScamBaitRequest) -> ScamBaitResponse:
         reply=reply if is_safe_reply(reply) else _fallback_reply(persona, turn_index),
         detectedTactics=_tactics([(t.tactic, t.evidence) for t in ai.detectedTactics], latest),
         claimedIdentity=identity if identity and not _CONTACT.search(identity) else None,
-        predictedNextTactic=_clip(ai.predictedNextTactic, 120) or "More pressure to act quickly",
+        predictedNextTactic=_plain_move(_clip(ai.predictedNextTactic, 120)) or "More pressure to act quickly",
         safetyStatus=ai.safetyStatus,
         safetyNote=_clip(ai.safetyNote, 160),
         intelligenceUpdate=_facts(ai.intelligenceUpdate),

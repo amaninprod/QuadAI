@@ -190,3 +190,133 @@ class ScamBaitResponse(BaseModel):
     explanation: str
     engine: Literal["gemini", "demo"]
     model: Optional[str] = None
+
+
+# ---------- Scam Intelligence report ----------
+
+Status = Literal["observed", "inferred", "unknown"]
+
+
+class IntelRequest(BaseModel):
+    text: str = Field(default="", max_length=20000)
+    source: Literal["message", "xray", "scambait"] = "message"
+    scamAnalysis: dict = Field(default_factory=dict)
+    conversation: list[ScamBaitTurn] = Field(default_factory=list, max_length=80)
+
+
+class AiIntelItem(BaseModel):
+    item: str
+    status: Status
+    evidence: str = Field(description="Exact quote if observed; short rationale if inferred.")
+
+
+class AiIntelThreat(BaseModel):
+    type: Literal["threat", "promise"]
+    text: str
+    status: Status
+    evidence: str
+
+
+class AiIntelUrgency(BaseModel):
+    text: str
+    status: Status
+    evidence: str
+
+
+class AiIntelTactic(BaseModel):
+    tactic: TacticId
+    evidence: str
+
+
+class AiIntelStep(BaseModel):
+    actor: Literal["scammer", "victim"]
+    summary: str
+    evidence: str
+
+
+class AiIntel(BaseModel):
+    executiveSummary: str
+    category: str
+    riskScore: int
+    confidence: Literal["HIGH", "MEDIUM", "LOW"]
+    impersonatedIdentity: str = Field(description="Who the scammer pretends to be, or empty.")
+    identityStatus: Status
+    identityEvidence: str
+    sensitiveInfoRequested: list[AiIntelItem]
+    paymentRequests: list[AiIntelItem]
+    threatsAndPromises: list[AiIntelThreat]
+    urgency: list[AiIntelUrgency]
+    tactics: list[AiIntelTactic]
+    timeline: list[AiIntelStep]
+    predictedNextAction: str
+    predictedRationale: str
+    recommendedActions: list[str]
+    evidenceSummary: list[str]
+
+
+class IntelItem(BaseModel):
+    item: str
+    status: Status
+    evidence: Optional[str] = None
+
+
+class IntelThreat(BaseModel):
+    type: Literal["threat", "promise"]
+    text: str
+    status: Status
+    evidence: Optional[str] = None
+
+
+class IntelUrgency(BaseModel):
+    text: str
+    status: Status
+    evidence: Optional[str] = None
+
+
+class IntelTactic(BaseModel):
+    id: str
+    name: str
+    evidence: str
+    status: Status
+
+
+class IntelStep(BaseModel):
+    step: int
+    actor: Literal["scammer", "victim"]
+    summary: str
+    evidence: Optional[str] = None
+
+
+class IntelClassification(BaseModel):
+    category: str
+    riskLevel: RiskLevel
+    riskScore: int
+    confidence: Literal["HIGH", "MEDIUM", "LOW"]
+
+
+class IntelIdentity(BaseModel):
+    value: Optional[str] = None
+    status: Status = "unknown"
+    evidence: Optional[str] = None
+
+
+class IntelPrediction(BaseModel):
+    text: str
+    rationale: str
+
+
+class IntelReport(BaseModel):
+    executiveSummary: str
+    classification: IntelClassification
+    impersonatedIdentity: IntelIdentity
+    sensitiveInfoRequested: list[IntelItem]
+    paymentRequests: list[IntelItem]
+    threatsAndPromises: list[IntelThreat]
+    urgency: list[IntelUrgency]
+    tactics: list[IntelTactic]
+    timeline: list[IntelStep]
+    predictedNextAction: IntelPrediction
+    recommendedActions: list[str]
+    evidenceSummary: list[str]
+    engine: Literal["gemini", "demo"]
+    model: Optional[str] = None

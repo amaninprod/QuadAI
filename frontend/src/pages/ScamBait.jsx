@@ -520,7 +520,11 @@ export default function ScamBait() {
               </IntelRow>
 
               <IntelRow label="Likely next move" kind="predicted">
-                {intel.next || <span className="text-slate-500">Generate a reply to see the prediction</span>}
+                {intel.next ? (
+                  PLAIN_TACTICS[intel.next]?.label ?? intel.next
+                ) : (
+                  <span className="text-slate-500">Generate a reply to see the prediction</span>
+                )}
               </IntelRow>
             </div>
 

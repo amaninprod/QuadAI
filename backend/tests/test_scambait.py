@@ -83,6 +83,11 @@ def test_unsafe_gemini_reply_falls_back_to_persona_line(monkeypatch):
     assert result.reply in scambait.FALLBACK_REPLIES["OVERLY_POLITE"]
 
 
+def test_tactic_id_prediction_becomes_plain_words(monkeypatch):
+    _with_gemini(monkeypatch, _bait(predictedNextTactic="credential_harvesting"))
+    assert asyncio.run(scambait.respond(_request())).predictedNextTactic.startswith("Ask for your OTP")
+
+
 def test_model_failure_uses_offline(monkeypatch):
     _with_gemini(monkeypatch, TimeoutError())
     assert asyncio.run(scambait.respond(_request())).engine == "demo"

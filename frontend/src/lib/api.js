@@ -1,7 +1,8 @@
 import axios from 'axios';
 import { FALLBACK_SAMPLES } from './samples.js';
 import { coachFromAnalysis } from './liveCoach.js';
-import { offlineResponse } from './scambait.js';
+import { compactAnalysis, offlineResponse } from './scambait.js';
+import { buildReportFromAnalysis } from './intel.js';
 
 const client = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '',
@@ -63,6 +64,29 @@ export const api = {
     } catch (error) {
       if (error?.response?.status === 429) throw error;
       return offlineResponse(payload);
+    }
+  },
+
+  /**
+   * Scam Intelligence report. Uses /api/intel/report when available; otherwise builds the report
+   * from the existing Gemini analysis (/api/analyze) plus on-device indicator extraction.
+   */
+  intelReport: async ({ text, source, analysis, conversation }) => {
+    try {
+      const r = await client.post('/api/intel/report', {
+        text,
+        source,
+        scamAnalysis: compactAnalysis(analysis),
+        conversation: (conversation || []).map(({ role, text: t }) => ({ role, text: t })),
+      });
+      return { ...r.data, builtFrom: 'intel' };
+    } catch (error) {
+      const status = error?.response?.status;
+      if (status === 413 || status === 422 || status === 429) throw error;
+      const base =
+        analysis ||
+        (await client.post('/api/analyze', { message: text.slice(0, 5000), channel: conversation?.length ? 'call_transcript' : 'auto', categoryHint: null }).then((res) => res.data));
+      return buildReportFromAnalysis({ text, analysis: base, conversation: conversation || [] });
     }
   },
 

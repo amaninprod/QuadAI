@@ -13,12 +13,15 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from . import analyzer
 from .config import settings
+from .intel import build_report
 from .live import coach_call
 from .scambait import respond as scambait_respond
 from .samples import SAMPLES, check_quiz, public_quiz
 from .schemas import (
     AnalysisResponse,
     AnalyzeRequest,
+    IntelReport,
+    IntelRequest,
     LiveCoachRequest,
     LiveCoachResponse,
     QuizCheckRequest,
@@ -92,6 +95,7 @@ class RateLimiter:
 limiter = RateLimiter(settings.rate_limit_per_minute)
 live_limiter = RateLimiter(settings.live_rate_limit_per_minute)
 bait_limiter = RateLimiter(settings.rate_limit_per_minute)
+intel_limiter = RateLimiter(settings.rate_limit_per_minute)
 
 
 def _client_ip(request: Request) -> str:
@@ -161,6 +165,15 @@ async def scambait(body: ScamBaitRequest, request: Request) -> ScamBaitResponse:
     if not body.originalMessage.strip() and not body.conversationHistory:
         raise HTTPException(422, "Paste the scam message first so ScamBait has something to reply to.")
     return await scambait_respond(body)
+
+
+@app.post("/api/intel/report", response_model=IntelReport)
+async def intel_report(body: IntelRequest, request: Request) -> IntelReport:
+    if not intel_limiter.allow(_client_ip(request)):
+        raise HTTPException(429, "Too many reports in a short time. Please wait a minute and try again.")
+    if len(body.text.strip()) < settings.min_message_chars and not body.conversation:
+        raise HTTPException(422, "Paste the message or conversation first so a report can be built.")
+    return await build_report(body)
 
 
 @app.api_route("/api/{path:path}", methods=["GET", "POST"], include_in_schema=False)

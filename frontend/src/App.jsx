@@ -8,6 +8,7 @@ import Analyze from './pages/Analyze.jsx';
 import Learn from './pages/Learn.jsx';
 import LiveCall from './pages/LiveCall.jsx';
 import ScamBait from './pages/ScamBait.jsx';
+import Intel from './pages/Intel.jsx';
 import NotFound from './pages/NotFound.jsx';
 import { api } from './lib/api.js';
 
@@ -38,6 +39,7 @@ export default function App() {
           <Route path="/analyze" element={<Analyze health={health} />} />
           <Route path="/live" element={<LiveCall />} />
           <Route path="/scambait" element={<ScamBait />} />
+          <Route path="/intel" element={<Intel />} />
           <Route path="/learn" element={<Learn />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
