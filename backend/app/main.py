@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from . import analyzer
 from .config import settings
-from .quiz import check_answers, get_scenario, public_scenarios
+from .samples import SAMPLES, check_quiz, public_quiz
 from .schemas import AnalysisResponse, AnalyzeRequest, QuizCheckRequest, QuizCheckResponse
 from .tactics import SCAM_CATEGORIES, TACTICS
 
@@ -36,8 +36,9 @@ app.add_middleware(
 )
 
 _CSP = (
-    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
-    "connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+    "img-src 'self' data:; connect-src 'self'; font-src 'self' https://fonts.gstatic.com; "
+    "frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 )
 
 
@@ -115,17 +116,22 @@ async def analyze(body: AnalyzeRequest, request: Request) -> AnalysisResponse:
     return await analyzer.analyze_message(message, body.channel, body.categoryHint)
 
 
+@app.get("/api/samples")
+async def samples() -> list[dict]:
+    return SAMPLES
+
+
 @app.get("/api/quiz")
 async def quiz() -> dict:
-    return {"scenarios": public_scenarios()}
+    return {"scenarios": public_quiz()}
 
 
 @app.post("/api/quiz/check", response_model=QuizCheckResponse)
 async def quiz_check(body: QuizCheckRequest) -> dict:
-    scenario = get_scenario(body.scenarioId)
-    if scenario is None:
+    result = check_quiz(body.scenarioId, body.selectedOptionIds)
+    if result is None:
         raise HTTPException(404, "That practice scenario does not exist.")
-    return check_answers(scenario, body.selectedOptionIds)
+    return result
 
 
 @app.api_route("/api/{path:path}", methods=["GET", "POST"], include_in_schema=False)

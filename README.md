@@ -1,0 +1,106 @@
+# ScamSathi
+
+**An AI scam-intervention assistant that shows people *how* a suspicious message is manipulating them, before they pay, share an OTP or click a link.**
+
+Built for PromptWars x Quad AI Bengaluru, theme *Fraud Shield: Fighting AI-Powered Scams*.
+
+## The problem
+
+India's fastest-growing frauds (digital arrest, fake KYC, courier and customs threats, task-based jobs, and family emergencies with cloned voices) don't rely on hacking. They rely on pressure: fear, urgency, secrecy and false authority. The people targeted most are elderly people, first-time smartphone users and job seekers. They are usually alone, scared and rushed, and a generic "this might be spam" warning does not stop them.
+
+## What ScamSathi does
+
+Paste or describe the message, call or email. ScamSathi returns:
+
+- **A risk score and level** (LOW, MEDIUM, HIGH or CRITICAL) with a likely scam category.
+- **The manipulation tactics in use**, each with the **exact words quoted from the message** and a one-line explanation of why the trick works on people. Examples: Authority Impersonation, Fear Induction, Isolation & Secrecy, OTP & Credential Harvesting.
+- **What to do now**: three to five concrete steps written for a frightened 70-year-old, plus the 1930 helpline and cybercrime.gov.in when the risk is high.
+- **A practice simulator**: realistic scenarios where users spot the red flags themselves and learn the pattern before a scammer tries it.
+
+## How it works
+
+```
+Browser (React)  ──POST /api/analyze──▶  FastAPI
+                                          │ 1. Validate and rate-limit the request
+                                          │ 2. Mask phone, Aadhaar, PAN, card, UPI, email and OTP digits
+                                          │ 3. Wrap the text in <untrusted_message> delimiters
+                                          ▼
+                                   Gemini 3.5 Flash (google-genai SDK)
+                                   system prompt with Indian scam knowledge,
+                                   JSON response schema (Pydantic)
+                                          │
+                                          ▼
+                                   Server-side checks (never trust the model blindly)
+                                   • every quoted piece of evidence is checked against the message → evidenceVerified
+                                   • unknown tactic ids dropped, duplicates merged, score clamped to 0-100
+                                   • risk level and reporting advice computed by our code, not the model
+                                          │
+                                          ▼
+                                   AnalysisResponse ──▶ highlighted message, tactic cards, action plan
+```
+
+If Gemini times out, hits a quota or returns malformed output, the same request falls back to an **offline rule engine** (`backend/app/demo.py`) that produces the same response shape with verbatim evidence. The user always gets an answer, and the UI says which engine produced it.
+
+## Responsible AI, security and privacy
+
+| Concern | What we do |
+|---|---|
+| Personal data | Phone, Aadhaar, PAN, card, account and UPI numbers, emails and OTP digits are masked **before** the text leaves our server (`redact.py`). Messages are not written to a database or to logs. |
+| Prompt injection | The message is treated as data inside delimiters it cannot close. The system prompt says injected instructions are themselves a red flag. Covered by tests. |
+| Hallucinated evidence | Each quote is checked against the analysed text, and quotes that don't match are marked `evidenceVerified: false`. |
+| Over-flagging | The prompt and the offline rules both treat a genuine OTP alert ("do not share this OTP") as safe, and a test keeps it that way. |
+| Unsafe advice | Actions never ask for OTPs or PINs and never point to links or numbers from the message. Users are told to verify through official channels. |
+| Abuse | Input length limits, a per-client rate limit, a strict Content-Security-Policy, `nosniff`, `X-Frame-Options: DENY`, no-store caching on API responses, and a non-root container user. |
+| Cost and latency | Identical messages (common when a scam goes viral) are served from a one-hour in-memory cache. |
+
+The score is a heuristic danger rating, not a probability of fraud, and the UI says so.
+
+## Tech stack
+
+- **AI:** Google Gemini 3.5 Flash through the official `google-genai` Python SDK, with structured JSON output.
+- **Backend:** Python 3.12, FastAPI, Pydantic v2, pytest.
+- **Frontend:** React 18, Vite 6, Tailwind CSS 4, React Router, lucide-react.
+- **Deploy:** one Docker image (the API also serves the built frontend), designed for Google Cloud Run.
+
+## API
+
+| Method and path | Purpose |
+|---|---|
+| `GET /api/health` | Status, and whether AI is enabled |
+| `POST /api/analyze` | `{message, channel, categoryHint}` → full analysis |
+| `GET /api/samples` | Example scam messages to try, plus one genuine control |
+| `GET /api/tactics` | The manipulation-tactic taxonomy |
+| `GET /api/quiz` | Practice scenarios (without answers) |
+| `POST /api/quiz/check` | `{scenarioId, selectedOptionIds}` → score and explanations |
+
+Interactive docs: `/api/docs`.
+
+## Run locally
+
+```bash
+cp .env.example .env            # add GEMINI_API_KEY (optional: offline rules work without it)
+
+# Backend (http://127.0.0.1:8000)
+cd backend
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/uvicorn app.main:app --reload
+
+# Frontend (http://localhost:5173, proxies /api to the backend)
+cd ../frontend
+npm install && npm run dev
+```
+
+Tests: `cd backend && .venv/bin/python -m pytest -q`
+
+## Deploy to Cloud Run
+
+```bash
+gcloud run deploy scamsathi --source . --region asia-south1 \
+  --allow-unauthenticated --set-env-vars GEMINI_API_KEY=YOUR_KEY
+```
+
+For production, store the key in Secret Manager and pass `--set-secrets GEMINI_API_KEY=gemini-key:latest` instead.
+
+## If you are being scammed right now
+
+Hang up. Do not pay. Call the **National Cyber Crime Helpline 1930** or report at **[cybercrime.gov.in](https://cybercrime.gov.in)**. Police, CBI, courts, RBI and banks never arrest anyone on a video call and never ask for money, OTPs or secrecy.

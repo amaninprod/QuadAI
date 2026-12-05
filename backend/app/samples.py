@@ -83,7 +83,8 @@ SAMPLES: list[dict] = [
 
 
 def _tactic(tid: str) -> dict:
-    return {"id": tid, "name": TACTICS[tid]["name"], "description": TACTICS[tid]["description"]}
+    info = TACTICS[tid]
+    return {"id": tid, "name": info["name"], "description": info["description"], "why": info["why"]}
 
 
 QUIZ: list[dict] = [

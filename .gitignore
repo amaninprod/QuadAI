@@ -278,3 +278,7 @@ dmypy.json
 cython_debug/
 
 # End of https://mrkandreev.name/snippets/gitignore-generator/#VisualStudioCode,Node,Python
+
+### Claude Code local state ###
+.claude/*.lock
+.claude/settings.local.json

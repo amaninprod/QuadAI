@@ -5,7 +5,7 @@ function escapeRegExp(text) {
 /** Builds a forgiving matcher: case-insensitive, flexible whitespace, curly or straight quotes. */
 function matcherFor(evidence) {
   const cleaned = evidence.trim().replace(/^["'“”‘’]+|["'“”‘’.,!?]+$/g, '');
-  if (cleaned.length < 4 || /\[(PHONE|CODE|EMAIL|UPI_ID|CARD_NUMBER|AADHAAR|PAN|ACCOUNT_NUMBER)\]/.test(cleaned)) return null;
+  if (cleaned.length < 4) return null;
   const pattern = escapeRegExp(cleaned)
     .replace(/\s+/g, '\\s+')
     .replace(/['’‘]/g, "['’‘]")

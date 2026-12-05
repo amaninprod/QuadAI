@@ -1,0 +1,15 @@
+.git
+.github
+.claude
+.vscode
+.env
+.env.*
+!.env.example
+archive
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+frontend/dist
+backend/tests
+*.log

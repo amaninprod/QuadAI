@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { FALLBACK_SAMPLES } from './samples.js';
 
 const client = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '',
@@ -12,15 +13,30 @@ export function friendlyError(error) {
   if (!error?.response) return 'Cannot reach the ScamSathi server. Check your internet connection or make sure the backend is running.';
   const detail = error.response.data?.detail;
   if (typeof detail === 'string') return detail;
+  if (error.response.status === 429) return 'Too many checks in a short time. Please wait a minute and try again.';
   if (error.response.status >= 500) return 'Something went wrong on our side. Please try again.';
   return 'The request could not be completed. Please check your message and try again.';
 }
 
+const asList = (data, key) => (Array.isArray(data) ? data : Array.isArray(data?.[key]) ? data[key] : []);
+
 export const api = {
   health: () => client.get('/api/health').then((r) => r.data),
-  samples: () => client.get('/api/samples').then((r) => r.data),
+
+  /** Sample scams for the analyzer. Falls back to a bundled copy so the demo never shows an empty list. */
+  samples: () =>
+    client
+      .get('/api/samples')
+      .then((r) => {
+        const list = asList(r.data, 'samples');
+        return list.length ? list : FALLBACK_SAMPLES;
+      })
+      .catch(() => FALLBACK_SAMPLES),
+
   analyze: (payload) => client.post('/api/analyze', payload).then((r) => r.data),
-  quiz: () => client.get('/api/quiz').then((r) => r.data),
+
+  quiz: () => client.get('/api/quiz').then((r) => asList(r.data, 'scenarios')),
+
   checkQuiz: (scenarioId, selectedOptionIds) =>
     client.post('/api/quiz/check', { scenarioId, selectedOptionIds }).then((r) => r.data),
 };

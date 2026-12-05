@@ -183,7 +183,8 @@ export default function ResultDashboard({ result, message }) {
         </div>
         {tactics.length ? (
           <>
-            <HighlightedMessage message={message} tactics={tactics} />
+            {/* Evidence is quoted from the PII-masked text the AI saw, so highlight against that. */}
+            <HighlightedMessage message={result.analyzedText || message} tactics={tactics} masked={result.redactions > 0} />
             <div className="grid gap-4 md:grid-cols-2">
               {tactics.map((t, i) => (
                 <TacticCard key={t.id} tactic={t} number={i + 1} delay={i * 70} />

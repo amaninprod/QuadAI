@@ -4,7 +4,7 @@ import { buildSegments } from '../lib/highlight.js';
 import { SEVERITY_STYLES } from '../lib/risk.js';
 
 /** Shows the user's own message with each piece of manipulation evidence highlighted and numbered. */
-export default function HighlightedMessage({ message, tactics }) {
+export default function HighlightedMessage({ message, tactics, masked = false }) {
   const segments = useMemo(() => buildSegments(message, tactics), [message, tactics]);
   const found = segments.filter((s) => s.tactic).length;
 
@@ -19,7 +19,10 @@ export default function HighlightedMessage({ message, tactics }) {
           {found > 0 ? `${found} highlighted ${found === 1 ? 'phrase' : 'phrases'}` : 'No phrases to highlight'}
         </span>
       </div>
-      <p className="max-h-80 overflow-y-auto whitespace-pre-wrap break-words rounded-xl bg-ink-950/70 p-4 text-[15px] leading-8 text-slate-300">
+      {masked && (
+        <p className="mb-3 text-xs text-slate-500">Personal numbers are shown masked, exactly as the AI saw them.</p>
+      )}
+      <p className="max-h-80 overflow-y-auto whitespace-pre-wrap wrap-break-word rounded-xl bg-ink-950/70 p-4 text-[15px] leading-8 text-slate-300">
         {segments.map((seg, i) =>
           seg.tactic ? (
             <a

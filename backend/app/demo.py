@@ -41,7 +41,8 @@ _RULES: dict[str, tuple[int, str, re.Pattern[str]]] = {
         "MEDIUM",
         re.compile(
             r"\b(urgent(ly)?|immediately|right now|within \d+\s*(minutes?|mins?|hours?|hrs?)|today itself|tonight|"
-            r"last (chance|date|warning|reminder)|expir(es|ing)|asap|in \d+ (minutes?|hours?)|final notice|act now)\b",
+            r"last (chance|date|warning|reminder)|expir(es|ing)|asap|in \d+ (minutes?|hours?)|final notice|act now|"
+            r"limited (slots|seats|time|period|offer)|(reply|pay|act|join|respond)( yes| now)? today)\b",
             _I,
         ),
     ),
@@ -68,8 +69,9 @@ _RULES: dict[str, tuple[int, str, re.Pattern[str]]] = {
         18,
         "HIGH",
         re.compile(
-            r"\b(pay|payment|transfer|send money|deposit|fee|charges|refundable|verification amount|rs\.?|inr|rupees|"
-            r"upi|gpay|phonepe|paytm|processing fee|registration fee|security deposit)\b|₹",
+            r"\b(pay( now| the| a| rs| ₹)?|make (a )?payment|transfer|send (rs|inr|₹|money|the amount|\d)|deposit|"
+            r"(processing|registration|verification|clearance|customs|refundable( registration)?) (fee|charges|amount)|"
+            r"security deposit|fee of)\b",
             _I,
         ),
     ),
@@ -219,6 +221,8 @@ def demo_analysis(text: str, channel: str = "auto") -> AiAnalysis:
     if ids & {"credential_harvesting", "financial_pressure"} and ids & {"fear_induction", "artificial_urgency", "isolation_secrecy"}:
         score += 15
     if {"isolation_secrecy", "authority_impersonation"} <= ids:
+        score += 10
+    if {"reward_greed", "financial_pressure"} <= ids:  # pay-to-receive is the advance-fee pattern
         score += 10
     if len(ids) == 1 and not asks_secret:
         score = min(score, 28)
