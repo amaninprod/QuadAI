@@ -5,15 +5,20 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app import analyzer, main  # noqa: E402
+from app import analyzer, live, main  # noqa: E402
 from app.config import Settings  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
 def offline(monkeypatch):
     """Every test runs without a real API key unless it mocks Gemini itself."""
-    monkeypatch.setattr(analyzer, "settings", Settings(gemini_api_key=""))
-    monkeypatch.setattr(main.limiter, "_hits", type(main.limiter._hits)(main.limiter._hits.default_factory))
+    offline_settings = Settings(gemini_api_key="")
+    monkeypatch.setattr(analyzer, "settings", offline_settings)
+    monkeypatch.setattr(live, "settings", offline_settings)
+    for limiter in (main.limiter, main.live_limiter):
+        monkeypatch.setattr(limiter, "_hits", type(limiter._hits)(limiter._hits.default_factory))
     analyzer.cache.clear()
+    live._cache.clear()
     yield
     analyzer.cache.clear()
+    live._cache.clear()

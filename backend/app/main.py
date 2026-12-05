@@ -13,8 +13,16 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from . import analyzer
 from .config import settings
+from .live import coach_call
 from .samples import SAMPLES, check_quiz, public_quiz
-from .schemas import AnalysisResponse, AnalyzeRequest, QuizCheckRequest, QuizCheckResponse
+from .schemas import (
+    AnalysisResponse,
+    AnalyzeRequest,
+    LiveCoachRequest,
+    LiveCoachResponse,
+    QuizCheckRequest,
+    QuizCheckResponse,
+)
 from .tactics import SCAM_CATEGORIES, TACTICS
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -79,6 +87,7 @@ class RateLimiter:
 
 
 limiter = RateLimiter(settings.rate_limit_per_minute)
+live_limiter = RateLimiter(settings.live_rate_limit_per_minute)
 
 
 def _client_ip(request: Request) -> str:
@@ -132,6 +141,13 @@ async def quiz_check(body: QuizCheckRequest) -> dict:
     if result is None:
         raise HTTPException(404, "That practice scenario does not exist.")
     return result
+
+
+@app.post("/api/live/coach", response_model=LiveCoachResponse)
+async def live_coach(body: LiveCoachRequest, request: Request) -> LiveCoachResponse:
+    if not live_limiter.allow(_client_ip(request)):
+        raise HTTPException(429, "Too many live updates. Please wait a few seconds.")
+    return await coach_call(body.transcript, body.language)
 
 
 @app.api_route("/api/{path:path}", methods=["GET", "POST"], include_in_schema=False)

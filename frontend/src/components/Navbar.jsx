@@ -5,6 +5,7 @@ import Logo from './Logo.jsx';
 
 const LINKS = [
   { to: '/analyze', label: 'Analyze a message' },
+  { to: '/live', label: 'Live call shield' },
   { to: '/learn', label: 'Learn to spot scams' },
 ];
 

@@ -4,6 +4,7 @@ import {
   BookOpenCheck,
   Brain,
   Lock,
+  Mic,
   Phone,
   Quote,
   ScanSearch,
@@ -112,6 +113,32 @@ export default function Home() {
               <p className="mt-2 text-sm leading-relaxed text-slate-400">{text}</p>
             </article>
           ))}
+        </div>
+      </section>
+
+      {/* Live call shield */}
+      <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6" aria-labelledby="live-title">
+        <div className="card relative grid items-center gap-8 overflow-hidden p-8 ring-1 ring-electric-500/30 md:grid-cols-[1.4fr_1fr] sm:p-10">
+          <div className="pointer-events-none absolute -left-20 -top-20 h-64 w-64 rounded-full bg-electric-500/20 blur-3xl" aria-hidden="true" />
+          <div className="relative">
+            <span className="inline-flex items-center gap-2 rounded-full border border-red-500/30 bg-red-500/10 px-3 py-1 text-xs font-semibold text-red-200">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-400" aria-hidden="true" /> NEW · Live Call Shield
+            </span>
+            <h2 id="live-title" className="mt-4 text-3xl font-bold tracking-tight text-white">On a scary call right now? Let AI be your voice.</h2>
+            <p className="mt-3 leading-relaxed text-slate-400">
+              Put the call on speaker. ScamSathi listens to both sides, flags fake police, threats and OTP requests as they happen, and tells you exactly
+              what to say. One tap and the AI says it for you, then helps you end the call safely.
+            </p>
+          </div>
+          <div className="relative flex flex-col gap-3">
+            <Link
+              to="/live"
+              className="focus-ring inline-flex items-center justify-center gap-2 rounded-xl bg-electric-500 px-6 py-3.5 font-semibold text-white shadow-lg shadow-electric-600/30 transition hover:bg-electric-400"
+            >
+              <Mic className="h-5 w-5" aria-hidden="true" /> Open Live Call Shield
+            </Link>
+            <p className="text-center text-xs text-slate-500">Includes a scripted demo call to try it instantly.</p>
+          </div>
         </div>
       </section>
 

@@ -15,6 +15,7 @@ Paste or describe the message, call or email. ScamSathi returns:
 - **A risk score and level** (LOW, MEDIUM, HIGH or CRITICAL) with a likely scam category.
 - **The manipulation tactics in use**, each with the **exact words quoted from the message** and a one-line explanation of why the trick works on people. Examples: Authority Impersonation, Fear Induction, Isolation & Secrecy, OTP & Credential Harvesting.
 - **What to do now**: three to five concrete steps written for a frightened 70-year-old, plus the 1930 helpline and cybercrime.gov.in when the risk is high.
+- **Live Call Shield**: during a speakerphone call, the browser transcribes the conversation and ScamSathi coaches the user every few seconds with a risk alert, one calm line to say aloud (an exit line once the risk is high), verification questions that expose an impostor, and specific "do not" warnings, in English or Hindi.
 - **A practice simulator**: realistic scenarios where users spot the red flags themselves and learn the pattern before a scammer tries it.
 
 ## How it works
@@ -49,7 +50,7 @@ If Gemini times out, hits a quota or returns malformed output, the same request 
 | Prompt injection | The message is treated as data inside delimiters it cannot close. The system prompt says injected instructions are themselves a red flag. Covered by tests. |
 | Hallucinated evidence | Each quote is checked against the analysed text, and quotes that don't match are marked `evidenceVerified: false`. |
 | Over-flagging | The prompt and the offline rules both treat a genuine OTP alert ("do not share this OTP") as safe, and a test keeps it that way. |
-| Unsafe advice | Actions never ask for OTPs or PINs and never point to links or numbers from the message. Users are told to verify through official channels. |
+| Unsafe advice | Actions never ask for OTPs or PINs and never point to links or numbers from the message. Users are told to verify through official channels. For live calls, every line the user might say aloud passes a server-side filter. Anything that would reveal a secret, pay, install an app, or provoke the caller is replaced with a fixed safe line. At HIGH or CRITICAL risk the suggested line always ends the call. |
 | Abuse | Input length limits, a per-client rate limit, a strict Content-Security-Policy, `nosniff`, `X-Frame-Options: DENY`, no-store caching on API responses, and a non-root container user. |
 | Cost and latency | Identical messages (common when a scam goes viral) are served from a one-hour in-memory cache. |
 
@@ -70,6 +71,7 @@ The score is a heuristic danger rating, not a probability of fraud, and the UI s
 | `POST /api/analyze` | `{message, channel, categoryHint}` → full analysis |
 | `GET /api/samples` | Example scam messages to try, plus one genuine control |
 | `GET /api/tactics` | The manipulation-tactic taxonomy |
+| `POST /api/live/coach` | `{transcript, language}` → real-time call coaching (`alert`, `sayThis`, `askThis`, `doNot`, `shouldHangUp`) |
 | `GET /api/quiz` | Practice scenarios (without answers) |
 | `POST /api/quiz/check` | `{scenarioId, selectedOptionIds}` → score and explanations |
 

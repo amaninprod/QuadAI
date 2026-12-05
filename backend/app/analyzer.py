@@ -11,6 +11,7 @@ from collections import OrderedDict
 
 from google import genai
 from google.genai import types
+from pydantic import BaseModel
 
 from .config import settings
 from .demo import demo_analysis
@@ -63,27 +64,21 @@ def _clean_list(items: list[str], max_items: int, max_chars: int) -> list[str]:
     return out[:max_items]
 
 
-def finalize(
-    ai: AiAnalysis,
-    *,
-    analysed_text: str,
-    engine: str,
-    redactions: int,
-    notice: str | None = None,
-) -> AnalysisResponse:
-    """Applies the server's own rules on top of whatever the engine returned."""
-    score = max(0, min(100, int(ai.riskScore)))
-    suspicious = score >= 30
+def clamp_score(value: int) -> int:
+    return max(0, min(100, int(value)))
 
+
+def verified_tactics(raw: list[AiTactic], analysed_text: str) -> list[ManipulationTactic]:
+    """Drops unknown ids, keeps the strongest entry per tactic, and checks each quote."""
     strongest: dict[str, AiTactic] = {}
-    for tactic in ai.manipulationTactics:
+    for tactic in raw:
         if tactic.tactic not in TACTICS:
             continue
         current = strongest.get(tactic.tactic)
         if current is None or _SEVERITY_RANK[tactic.severity] > _SEVERITY_RANK[current.severity]:
             strongest[tactic.tactic] = tactic
 
-    tactics = sorted(
+    return sorted(
         (
             ManipulationTactic(
                 id=tid,
@@ -97,6 +92,20 @@ def finalize(
         ),
         key=lambda t: -_SEVERITY_RANK[t.severity],
     )
+
+
+def finalize(
+    ai: AiAnalysis,
+    *,
+    analysed_text: str,
+    engine: str,
+    redactions: int,
+    notice: str | None = None,
+) -> AnalysisResponse:
+    """Applies the server's own rules on top of whatever the engine returned."""
+    score = clamp_score(ai.riskScore)
+    suspicious = score >= 30
+    tactics = verified_tactics(ai.manipulationTactics, analysed_text)
 
     category = _clip(ai.scamCategory, 60) or (
         "Other Suspicious Message" if suspicious else "No Clear Scam Indicators"
@@ -170,24 +179,42 @@ def _get_client() -> genai.Client:
     return _client
 
 
-async def ask_gemini(prompt: str) -> AiAnalysis:
-    response = await asyncio.wait_for(
-        _get_client().aio.models.generate_content(
-            model=settings.gemini_model,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                system_instruction=SYSTEM_PROMPT,
-                response_mime_type="application/json",
-                response_schema=AiAnalysis,
-                temperature=0.2,
-            ),
-        ),
-        timeout=settings.gemini_timeout_seconds + 2,
+async def generate_structured(
+    prompt: str,
+    *,
+    system: str,
+    schema: type[BaseModel],
+    model: str,
+    timeout_seconds: float,
+    thinking_budget: int | None = None,
+) -> BaseModel:
+    """One Gemini call that must return JSON matching `schema`, within a hard deadline."""
+    config = types.GenerateContentConfig(
+        system_instruction=system,
+        response_mime_type="application/json",
+        response_schema=schema,
+        temperature=0.2,
     )
-    if isinstance(response.parsed, AiAnalysis):
+    if thinking_budget is not None:
+        config.thinking_config = types.ThinkingConfig(thinking_budget=thinking_budget)
+    response = await asyncio.wait_for(
+        _get_client().aio.models.generate_content(model=model, contents=prompt, config=config),
+        timeout=timeout_seconds,
+    )
+    if isinstance(response.parsed, schema):
         return response.parsed
     parts = response.candidates[0].content.parts if response.candidates else []
-    return AiAnalysis.model_validate_json("".join(p.text or "" for p in parts))
+    return schema.model_validate_json("".join(p.text or "" for p in parts))
+
+
+async def ask_gemini(prompt: str) -> AiAnalysis:
+    return await generate_structured(
+        prompt,
+        system=SYSTEM_PROMPT,
+        schema=AiAnalysis,
+        model=settings.gemini_model,
+        timeout_seconds=settings.gemini_timeout_seconds + 2,
+    )
 
 
 async def analyze_message(message: str, channel: str = "auto", category_hint: str | None = None) -> AnalysisResponse:
@@ -205,7 +232,7 @@ async def analyze_message(message: str, channel: str = "auto", category_hint: st
             cache.set(key, result)
             return result
         except Exception as exc:  # network, quota, timeout or malformed output: never fail the user
-            logger.warning("Gemini analysis failed, using offline rules: %s", type(exc).__name__)
+            logger.warning("Gemini analysis failed, using offline rules: %s %s", type(exc).__name__, getattr(exc, "code", ""))
             notice = AI_BUSY_NOTICE
     else:
         notice = NO_KEY_NOTICE

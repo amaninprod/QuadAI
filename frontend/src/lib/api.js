@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { FALLBACK_SAMPLES } from './samples.js';
+import { coachFromAnalysis } from './liveCoach.js';
 
 const client = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '',
@@ -34,6 +35,24 @@ export const api = {
       .catch(() => FALLBACK_SAMPLES),
 
   analyze: (payload) => client.post('/api/analyze', payload).then((r) => r.data),
+
+  /**
+   * Live call coaching. Uses /api/live/coach when the backend has it; otherwise falls back to
+   * /api/analyze plus pre-written safe lines, so the feature keeps working either way.
+   */
+  liveCoach: async (transcript, language = 'en') => {
+    try {
+      const r = await client.post('/api/live/coach', { transcript, language });
+      return { ...r.data, coachSource: 'live' };
+    } catch (error) {
+      const status = error?.response?.status;
+      if (status !== 404 && status !== 405) throw error;
+      const analysis = await client
+        .post('/api/analyze', { message: transcript, channel: 'call_transcript', categoryHint: null })
+        .then((res) => res.data);
+      return coachFromAnalysis(analysis);
+    }
+  },
 
   quiz: () => client.get('/api/quiz').then((r) => asList(r.data, 'scenarios')),
 

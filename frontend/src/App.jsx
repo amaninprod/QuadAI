@@ -5,6 +5,7 @@ import Footer from './components/Footer.jsx';
 import Home from './pages/Home.jsx';
 import Analyze from './pages/Analyze.jsx';
 import Learn from './pages/Learn.jsx';
+import LiveCall from './pages/LiveCall.jsx';
 import NotFound from './pages/NotFound.jsx';
 import { api } from './lib/api.js';
 
@@ -33,6 +34,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/analyze" element={<Analyze health={health} />} />
+          <Route path="/live" element={<LiveCall />} />
           <Route path="/learn" element={<Learn />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

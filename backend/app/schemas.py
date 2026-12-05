@@ -24,6 +24,11 @@ class AnalyzeRequest(BaseModel):
     )
 
 
+class LiveCoachRequest(BaseModel):
+    transcript: str = Field(..., max_length=20000, description="Rolling speech-to-text of the call, both voices mixed.")
+    language: Literal["en", "hi"] = "en"
+
+
 class QuizCheckRequest(BaseModel):
     scenarioId: str = Field(..., max_length=64)
     selectedOptionIds: list[str] = Field(default_factory=list, max_length=20)
@@ -49,6 +54,16 @@ class AiAnalysis(BaseModel):
     redFlags: list[str]
     recommendedActions: list[str]
     limitations: str = Field(description="What cannot be confirmed from this message alone. Empty if nothing.")
+
+
+class AiCoach(BaseModel):
+    riskScore: int = Field(description="Heuristic risk score from 0 to 100. Not a probability.")
+    scamCategory: str
+    manipulationTactics: list[AiTactic]
+    alert: str = Field(description="One urgent sentence for the user.")
+    sayThis: str = Field(description="One short, calm line the user can say aloud now, under 20 words.")
+    askThis: list[str] = Field(description="2-3 short verification questions that reveal nothing private.")
+    doNot: list[str] = Field(description="2-3 short warnings specific to this call.")
 
 
 # ---------- Public API response ----------
@@ -101,3 +116,19 @@ class QuizCheckResponse(BaseModel):
     tactics: list[dict]
     verdict: str
     lesson: str
+
+
+class LiveCoachResponse(BaseModel):
+    riskScore: int
+    riskLevel: RiskLevel
+    scamCategory: str
+    manipulationTactics: list[ManipulationTactic]
+    alert: str
+    sayThis: str
+    askThis: list[str]
+    doNot: list[str]
+    shouldHangUp: bool
+    engine: Literal["gemini", "demo"]
+    notice: Optional[str] = None
+    redactions: int = 0
+    analyzedText: str = ""
