@@ -5,7 +5,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app import analyzer, live, main  # noqa: E402
+from app import analyzer, live, main, scambait  # noqa: E402
 from app.config import Settings  # noqa: E402
 
 
@@ -15,7 +15,9 @@ def offline(monkeypatch):
     offline_settings = Settings(gemini_api_key="")
     monkeypatch.setattr(analyzer, "settings", offline_settings)
     monkeypatch.setattr(live, "settings", offline_settings)
-    for limiter in (main.limiter, main.live_limiter):
+    monkeypatch.setattr(scambait, "settings", offline_settings)
+    scambait._cache.clear()
+    for limiter in (main.limiter, main.live_limiter, main.bait_limiter):
         monkeypatch.setattr(limiter, "_hits", type(limiter._hits)(limiter._hits.default_factory))
     analyzer.cache.clear()
     live._cache.clear()

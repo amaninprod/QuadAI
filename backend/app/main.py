@@ -14,6 +14,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from . import analyzer
 from .config import settings
 from .live import coach_call
+from .scambait import respond as scambait_respond
 from .samples import SAMPLES, check_quiz, public_quiz
 from .schemas import (
     AnalysisResponse,
@@ -22,6 +23,8 @@ from .schemas import (
     LiveCoachResponse,
     QuizCheckRequest,
     QuizCheckResponse,
+    ScamBaitRequest,
+    ScamBaitResponse,
 )
 from .tactics import SCAM_CATEGORIES, TACTICS
 
@@ -88,6 +91,7 @@ class RateLimiter:
 
 limiter = RateLimiter(settings.rate_limit_per_minute)
 live_limiter = RateLimiter(settings.live_rate_limit_per_minute)
+bait_limiter = RateLimiter(settings.rate_limit_per_minute)
 
 
 def _client_ip(request: Request) -> str:
@@ -148,6 +152,15 @@ async def live_coach(body: LiveCoachRequest, request: Request) -> LiveCoachRespo
     if not live_limiter.allow(_client_ip(request)):
         raise HTTPException(429, "Too many live updates. Please wait a few seconds.")
     return await coach_call(body.transcript, body.language)
+
+
+@app.post("/api/scambait/respond", response_model=ScamBaitResponse)
+async def scambait(body: ScamBaitRequest, request: Request) -> ScamBaitResponse:
+    if not bait_limiter.allow(_client_ip(request)):
+        raise HTTPException(429, "Too many replies in a short time. Please wait a minute and try again.")
+    if not body.originalMessage.strip() and not body.conversationHistory:
+        raise HTTPException(422, "Paste the scam message first so ScamBait has something to reply to.")
+    return await scambait_respond(body)
 
 
 @app.api_route("/api/{path:path}", methods=["GET", "POST"], include_in_schema=False)

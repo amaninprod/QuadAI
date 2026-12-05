@@ -21,6 +21,9 @@ import HighlightedMessage from './HighlightedMessage.jsx';
 import Disclaimer from './Disclaimer.jsx';
 import { VERDICTS } from '../lib/plain.js';
 import { speak, stopSpeaking, ttsSupported } from '../lib/speech.js';
+import { saveHandoff } from '../lib/scambait.js';
+import { useNavigate } from 'react-router-dom';
+import { Wand2 } from 'lucide-react';
 
 const VERDICT_ICONS = { LOW: ShieldCheck, MEDIUM: AlertTriangle, HIGH: ShieldAlert, CRITICAL: Siren };
 
@@ -102,8 +105,15 @@ export default function ResultDashboard({ result, message, onCheckAnother }) {
   const tactics = result.manipulationTactics ?? [];
   const suspicious = result.isSuspicious;
   const [reading, setReading] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => () => stopSpeaking(), []);
+
+  function outsmart() {
+    // Pass the original message and its X-Ray analysis to ScamBait (router state + session copy).
+    saveHandoff(message, result);
+    navigate('/scambait', { state: { fromXray: true, message, analysis: result } });
+  }
 
   async function readAloud() {
     if (reading) {
@@ -170,6 +180,23 @@ export default function ResultDashboard({ result, message, onCheckAnother }) {
           Check another
         </ActionButton>
       </div>
+
+      {/* Hand-off to ScamBait */}
+      {suspicious && (
+        <section className="card flex flex-col gap-4 bg-linear-to-br from-electric-500/10 to-white p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div>
+            <h2 className="text-2xl text-neutral-900">Turn the tables</h2>
+            <p className="mt-1 text-base text-slate-300">See how a calm, clever reply could expose this scammer, in a safe simulation.</p>
+          </div>
+          <button
+            type="button"
+            onClick={outsmart}
+            className="focus-ring inline-flex min-h-14 shrink-0 items-center justify-center gap-2 rounded-2xl bg-neutral-900 px-6 text-lg font-bold text-white hover:bg-neutral-700"
+          >
+            <Wand2 className="h-5 w-5" aria-hidden="true" /> Outsmart This Scammer
+          </button>
+        </section>
+      )}
 
       {/* 3. Tickable checklist */}
       <Checklist items={result.recommendedActions} />

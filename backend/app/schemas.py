@@ -132,3 +132,61 @@ class LiveCoachResponse(BaseModel):
     notice: Optional[str] = None
     redactions: int = 0
     analyzedText: str = ""
+
+
+# ---------- ScamBait: simulated, never-sent replies that waste a scammer's time safely ----------
+
+Persona = Literal["CONFUSED_UNCLE", "CURIOUS_DETECTIVE", "OVERLY_POLITE"]
+
+
+class ScamBaitTurn(BaseModel):
+    role: Literal["scammer", "user"]
+    text: str = Field(..., max_length=3000)
+
+
+class ScamBaitRequest(BaseModel):
+    originalMessage: str = Field(default="", max_length=20000)
+    scamAnalysis: dict = Field(default_factory=dict)
+    personality: Persona = "CONFUSED_UNCLE"
+    conversationHistory: list[ScamBaitTurn] = Field(default_factory=list, max_length=60)
+
+
+class AiBaitTactic(BaseModel):
+    tactic: TacticId
+    evidence: str = Field(description="Exact words copied from the LATEST scammer message, at most 20 words.")
+
+
+class AiBaitFact(BaseModel):
+    label: str
+    value: str
+    kind: Literal["observed", "predicted"]
+
+
+class AiBait(BaseModel):
+    reply: str = Field(description="One message in the persona's voice, at most 60 words.")
+    detectedTactics: list[AiBaitTactic]
+    claimedIdentity: str = Field(description="Who the scammer claims to be, or an empty string if not stated.")
+    predictedNextTactic: str
+    safetyStatus: Literal["SAFE", "CAUTION", "DANGER"]
+    safetyNote: str
+    intelligenceUpdate: list[AiBaitFact]
+    explanation: str
+
+
+class BaitTactic(BaseModel):
+    id: str
+    name: str
+    evidence: str
+
+
+class ScamBaitResponse(BaseModel):
+    reply: str
+    detectedTactics: list[BaitTactic]
+    claimedIdentity: Optional[str] = None
+    predictedNextTactic: str
+    safetyStatus: Literal["SAFE", "CAUTION", "DANGER"]
+    safetyNote: str
+    intelligenceUpdate: list[AiBaitFact]
+    explanation: str
+    engine: Literal["gemini", "demo"]
+    model: Optional[str] = None

@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { FALLBACK_SAMPLES } from './samples.js';
 import { coachFromAnalysis } from './liveCoach.js';
+import { offlineResponse } from './scambait.js';
 
 const client = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '',
@@ -51,6 +52,17 @@ export const api = {
         .post('/api/analyze', { message: transcript, channel: 'call_transcript', categoryHint: null })
         .then((res) => res.data);
       return coachFromAnalysis(analysis);
+    }
+  },
+
+  /** ScamBait reply. Falls back to offline persona replies if the endpoint is missing or fails. */
+  scambaitRespond: async (payload) => {
+    try {
+      const r = await client.post('/api/scambait/respond', payload);
+      return r.data;
+    } catch (error) {
+      if (error?.response?.status === 429) throw error;
+      return offlineResponse(payload);
     }
   },
 

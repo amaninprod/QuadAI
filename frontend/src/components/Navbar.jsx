@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { GraduationCap, Menu, MessageSquareText, PhoneCall, X } from 'lucide-react';
+import { GraduationCap, Menu, MessageSquareText, PhoneCall, Wand2, X } from 'lucide-react';
 import Logo from './Logo.jsx';
 
 const LINKS = [
   { to: '/analyze', label: 'Check a message', icon: MessageSquareText },
   { to: '/live', label: 'On a call now', icon: PhoneCall, urgent: true },
+  { to: '/scambait', label: 'ScamBait', icon: Wand2 },
   { to: '/learn', label: 'Practice', icon: GraduationCap },
 ];
 
