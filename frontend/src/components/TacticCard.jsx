@@ -41,8 +41,8 @@ export default function TacticCard({ tactic, number, delay = 0 }) {
           <Icon className="h-6 w-6 text-electric-300" aria-hidden="true" />
         </span>
         <div className="flex-1">
-          <h3 className="text-lg font-semibold leading-snug text-white">
-            <span className="mr-2 inline-grid h-6 w-6 place-items-center rounded-full bg-electric-500 align-middle text-xs font-bold text-white">{number}</span>
+          <h3 className="text-lg font-semibold leading-snug text-neutral-900">
+            <span className="mr-2 inline-grid h-6 w-6 place-items-center rounded-full bg-neutral-900 align-middle text-xs font-bold text-white">{number}</span>
             {plain?.label ?? tactic.name}
           </h3>
           <span className={`mt-2 inline-flex items-center rounded-full border px-2.5 py-0.5 text-sm font-semibold ${s.bg} ${s.border} ${s.text}`}>

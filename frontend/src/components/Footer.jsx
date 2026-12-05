@@ -14,10 +14,10 @@ export default function Footer() {
         </div>
 
         <div className="space-y-3">
-          <h2 className="text-sm font-semibold text-white">If you have been scammed</h2>
+          <h3 className="text-sm font-semibold text-neutral-900">If you have been scammed</h3>
           <ul className="space-y-2 text-sm text-slate-400">
             <li>
-              <a href="tel:1930" className="focus-ring inline-flex items-center gap-2 rounded hover:text-white">
+              <a href="tel:1930" className="focus-ring inline-flex items-center gap-2 rounded hover:text-neutral-900">
                 <Phone className="h-4 w-4 text-red-300" aria-hidden="true" /> Call 1930 (National Cyber Crime Helpline)
               </a>
             </li>
@@ -26,7 +26,7 @@ export default function Footer() {
                 href="https://cybercrime.gov.in"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="focus-ring inline-flex items-center gap-2 rounded hover:text-white"
+                className="focus-ring inline-flex items-center gap-2 rounded hover:text-neutral-900"
               >
                 <ExternalLink className="h-4 w-4 text-electric-400" aria-hidden="true" /> Report at cybercrime.gov.in
               </a>
@@ -36,9 +36,9 @@ export default function Footer() {
         </div>
 
         <div className="space-y-3">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
+          <h3 className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
             <Lock className="h-4 w-4 text-electric-400" aria-hidden="true" /> Privacy
-          </h2>
+          </h3>
           <p className="text-sm leading-relaxed text-slate-400">
             Messages are not saved to any database. Phone, card, Aadhaar, account numbers and codes are masked before the text is sent for AI analysis.
           </p>

@@ -45,7 +45,7 @@ function TrickCard({ id }) {
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-electric-500/15">
             <Icon className="h-5 w-5 text-electric-300" aria-hidden="true" />
           </span>
-          <span className="flex-1 pt-1.5 text-lg font-semibold leading-snug text-white">{info.label}</span>
+          <span className="flex-1 pt-1.5 text-lg font-semibold leading-snug text-neutral-900">{info.label}</span>
           <ChevronDown className={`mt-2 h-5 w-5 shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
         </span>
         {open && (
@@ -76,7 +76,7 @@ export default function Home() {
             <span aria-hidden="true">·</span>
             <span className="inline-flex items-center gap-1.5"><Lock className="h-4 w-4 text-electric-400" aria-hidden="true" /> Messages are not saved</span>
           </p>
-          <h1 className="animate-fade-up mt-6 text-4xl font-extrabold leading-[1.1] tracking-tight text-white sm:text-5xl lg:text-6xl">
+          <h1 className="animate-fade-up mt-6 text-4xl font-extrabold leading-[1.1] tracking-tight text-neutral-900 sm:text-5xl lg:text-6xl">
             Don't Let Fear Make <span className="bg-linear-to-r from-electric-300 to-electric-500 bg-clip-text text-transparent">the Decision.</span>
           </h1>
           <p className="animate-fade-up mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-slate-300 sm:text-xl">
@@ -88,11 +88,11 @@ export default function Home() {
               to="/analyze"
               className="focus-ring animate-pop-in group relative flex min-h-56 flex-col justify-between overflow-hidden rounded-3xl border border-electric-500/40 bg-linear-to-br from-electric-600/30 to-ink-900 p-7 transition hover:-translate-y-0.5 hover:border-electric-400"
             >
-              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-electric-500 shadow-lg shadow-electric-600/40">
+              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-neutral-900 shadow-lg shadow-black/10">
                 <MessageSquareText className="h-7 w-7 text-white" aria-hidden="true" />
               </span>
               <span className="mt-6 block">
-                <span className="block text-2xl font-bold text-white sm:text-3xl">Check a message</span>
+                <span className="block text-2xl font-bold text-neutral-900 sm:text-3xl">Check a message</span>
                 <span className="mt-2 block text-lg text-slate-300">Got a strange SMS, WhatsApp or email? Find out in seconds if it's a scam.</span>
               </span>
               <span className="mt-5 inline-flex items-center gap-2 text-lg font-semibold text-electric-300 group-hover:gap-3">
@@ -112,7 +112,7 @@ export default function Home() {
                 <PhoneCall className="h-7 w-7 text-white" aria-hidden="true" />
               </span>
               <span className="mt-6 block">
-                <span className="block text-2xl font-bold text-white sm:text-3xl">I'm on a call right now</span>
+                <span className="block text-2xl font-bold text-neutral-900 sm:text-3xl">I'm on a call right now</span>
                 <span className="mt-2 block text-lg text-slate-300">Put the call on speaker. We listen and tell you exactly what to say.</span>
               </span>
               <span className="mt-5 inline-flex items-center gap-2 text-lg font-semibold text-red-200 group-hover:gap-3">
@@ -128,7 +128,7 @@ export default function Home() {
             >
               <BookOpen className="h-7 w-7 shrink-0 text-electric-300" aria-hidden="true" />
               <span>
-                <span className="block text-lg font-semibold text-white">Learn the tricks</span>
+                <span className="block text-lg font-semibold text-neutral-900">Learn the tricks</span>
                 <span className="block text-base text-slate-400">The 9 ways scammers fool people</span>
               </span>
             </a>
@@ -138,7 +138,7 @@ export default function Home() {
             >
               <GraduationCap className="h-7 w-7 shrink-0 text-yellow-300" aria-hidden="true" />
               <span className="flex-1">
-                <span className="block text-lg font-semibold text-white">Practice spotting scams</span>
+                <span className="block text-lg font-semibold text-neutral-900">Practice spotting scams</span>
                 <span className="block text-base text-slate-400">3 quick games, earn a badge</span>
               </span>
               <Trophy className="h-6 w-6 text-yellow-300" aria-hidden="true" />
@@ -151,13 +151,13 @@ export default function Home() {
       <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6" aria-labelledby="how-title">
         <div className="grid items-center gap-10 lg:grid-cols-2">
           <div>
-            <h2 id="how-title" className="text-3xl font-bold tracking-tight text-white">As easy as 1, 2, 3</h2>
+            <h2 id="how-title" className="text-3xl font-bold tracking-tight text-neutral-900">As easy as 1, 2, 3</h2>
             <ol className="mt-8 space-y-6">
               {STEPS.map(({ icon: Icon, title, text }, i) => (
                 <li key={title} className="flex gap-4">
-                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-electric-500 text-lg font-bold text-white">{i + 1}</span>
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-neutral-900 text-lg font-bold text-white">{i + 1}</span>
                   <span>
-                    <span className="flex items-center gap-2 text-xl font-semibold text-white">
+                    <span className="flex items-center gap-2 text-xl font-semibold text-neutral-900">
                       <Icon className="h-5 w-5 text-electric-300" aria-hidden="true" /> {title}
                     </span>
                     <span className="mt-1 block text-lg text-slate-400">{text}</span>
@@ -167,7 +167,7 @@ export default function Home() {
             </ol>
             <Link
               to="/analyze"
-              className="focus-ring mt-8 inline-flex min-h-12 items-center gap-2 rounded-xl bg-electric-500 px-6 py-3 text-lg font-semibold text-white hover:bg-electric-400"
+              className="focus-ring mt-8 inline-flex min-h-12 items-center gap-2 rounded-xl bg-neutral-900 px-6 py-3 text-lg font-semibold text-white hover:bg-neutral-700"
             >
               Try it now <ArrowRight className="h-5 w-5" aria-hidden="true" />
             </Link>
@@ -181,7 +181,7 @@ export default function Home() {
 
       {/* The tricks */}
       <section id="tricks" className="scroll-mt-20 mx-auto max-w-6xl px-4 py-14 sm:px-6" aria-labelledby="tricks-title">
-        <h2 id="tricks-title" className="text-3xl font-bold tracking-tight text-white">The 9 tricks scammers use</h2>
+        <h2 id="tricks-title" className="text-3xl font-bold tracking-tight text-neutral-900">The 9 tricks scammers use</h2>
         <p className="mt-2 text-lg text-slate-400">Tap a trick to see an example and how to protect yourself.</p>
         <ul className="mt-8 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
           {Object.keys(PLAIN_TACTICS).map((id) => (
@@ -193,7 +193,7 @@ export default function Home() {
       {/* Golden rules */}
       <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6" aria-labelledby="rules-title">
         <div className="card p-7 sm:p-9">
-          <h2 id="rules-title" className="text-2xl font-bold text-white">3 golden rules</h2>
+          <h2 id="rules-title" className="text-2xl font-bold text-neutral-900">3 golden rules</h2>
           <ul className="mt-6 grid gap-4 md:grid-cols-3">
             {[
               'Never share an OTP, PIN or password with anyone.',

@@ -32,7 +32,7 @@ export default function RiskGauge({ score, level, size = 200 }) {
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="rgb(30 42 82)"
+          stroke="#e7e5e0"
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={`${track} ${circumference}`}
@@ -51,7 +51,7 @@ export default function RiskGauge({ score, level, size = 200 }) {
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <Icon className={`mb-1 h-6 w-6 ${style.text}`} aria-hidden="true" />
-        <span className="text-5xl font-extrabold tabular-nums tracking-tight text-white">{score}</span>
+        <span className="text-5xl font-extrabold tabular-nums tracking-tight text-neutral-900">{score}</span>
         <span className="text-xs font-medium text-slate-400">out of 100</span>
       </div>
       <span

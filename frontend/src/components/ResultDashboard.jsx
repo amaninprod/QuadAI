@@ -29,7 +29,7 @@ function ActionButton({ onClick, href, icon: Icon, children, tone = 'default', .
     default: 'border border-line bg-ink-900 text-slate-100 hover:border-electric-500/50',
     red: 'bg-red-500 text-white hover:bg-red-400 shadow-lg shadow-red-900/30',
     green: 'bg-[#25D366] text-[#062b14] hover:brightness-110',
-    blue: 'bg-electric-500 text-white hover:bg-electric-400',
+    blue: 'bg-neutral-900 text-white hover:bg-neutral-700',
   };
   const cls = `focus-ring inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl px-4 py-3 text-base font-bold transition sm:text-lg ${tones[tone]}`;
   if (href) {
@@ -55,7 +55,7 @@ function Checklist({ items }) {
   return (
     <section className="card p-5 sm:p-7" aria-labelledby="todo-title">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
-        <h2 id="todo-title" className="text-2xl font-bold text-white">What to do now</h2>
+        <h2 id="todo-title" className="text-2xl font-bold text-neutral-900">What to do now</h2>
         <span className="text-base font-medium text-slate-400" aria-live="polite">
           {count} of {items.length} done
         </span>
@@ -133,14 +133,17 @@ export default function ResultDashboard({ result, message, onCheckAnother }) {
             <h2 id="verdict-title" className={`text-3xl font-extrabold tracking-tight sm:text-4xl ${v.title_color}`}>
               {v.title}
             </h2>
-            <p className="mt-1 text-lg font-medium text-white sm:text-xl">{v.sub}</p>
+            <p className="mt-1 text-lg font-medium text-neutral-900 sm:text-xl">{v.sub}</p>
           </div>
         </div>
         <p className="mt-5 text-lg leading-relaxed text-slate-100">{result.summary}</p>
         {suspicious && (
           <p className="mt-3 text-base text-slate-300">
-            Type of scam: <span className="font-semibold text-white">{result.scamCategory}</span>
+            Type of scam: <span className="font-semibold text-neutral-900">{result.scamCategory}</span>
           </p>
+        )}
+        {result.engine === 'demo' && (
+          <p className="mt-3 text-base text-amber-200">Our AI was busy, so this check used ScamSathi's built-in safety rules. It is still a useful guide.</p>
         )}
         {result.insufficientContent && (
           <p className="mt-3 text-base text-amber-200">The message is short, so we are less sure. Paste the full message for a better check.</p>
@@ -173,7 +176,7 @@ export default function ResultDashboard({ result, message, onCheckAnother }) {
 
       {/* 4. Why we think so */}
       <section aria-labelledby="why-title" className="space-y-4">
-        <h2 id="why-title" className="text-2xl font-bold text-white">Why we think so</h2>
+        <h2 id="why-title" className="text-2xl font-bold text-neutral-900">Why we think so</h2>
         {tactics.length ? (
           <>
             <p className="text-lg text-slate-400">
@@ -194,7 +197,7 @@ export default function ResultDashboard({ result, message, onCheckAnother }) {
         )}
         {result.redFlags.length > 0 && (
           <div className="card p-5 sm:p-6">
-            <h3 className="mb-3 flex items-center gap-2 text-lg font-semibold text-white">
+            <h3 className="mb-3 flex items-center gap-2 text-lg font-semibold text-neutral-900">
               <AlertOctagon className="h-5 w-5 text-orange-300" aria-hidden="true" /> Warning signs
             </h3>
             <ul className="space-y-2">

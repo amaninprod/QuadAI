@@ -25,7 +25,7 @@ export default function LoadingState() {
           <Loader2 className="h-9 w-9 animate-spin text-electric-400" aria-hidden="true" />
         </div>
         <div className="w-full space-y-3">
-          <p className="text-lg font-semibold text-white">Analysing the message…</p>
+          <p className="text-lg font-semibold text-neutral-900">Analysing the message…</p>
           <ol className="space-y-2">
             {STEPS.map((label, i) => (
               <li key={label} className={`flex items-center gap-3 text-sm ${i <= step ? 'text-slate-200' : 'text-slate-600'}`}>

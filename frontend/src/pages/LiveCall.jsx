@@ -50,8 +50,8 @@ function SpeakButton({ text, lang, speakingText, onSpeak, size = 'md' }) {
       aria-label={`Speak aloud: ${text}`}
       className={`focus-ring inline-flex shrink-0 items-center justify-center gap-2 rounded-xl font-semibold transition disabled:opacity-50 ${
         big
-          ? 'bg-electric-500 px-5 py-3 text-base text-white shadow-lg shadow-electric-600/30 hover:bg-electric-400'
-          : 'border border-line bg-ink-900 px-3 py-2 text-xs text-slate-200 hover:border-electric-500/50'
+          ? 'min-h-16 w-full bg-neutral-900 px-6 py-4 text-xl text-white shadow-lg shadow-black/10 hover:bg-neutral-700'
+          : 'min-h-11 border border-line bg-ink-900 px-4 py-2 text-base text-slate-200 hover:border-electric-500/50'
       }`}
     >
       {active ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
@@ -65,7 +65,7 @@ function CoachPanel({ coach, thinking, lang, speakingText, onSpeak, listeningLab
     return (
       <div className="card flex flex-col items-center gap-3 p-8 text-center">
         <Ear className="h-8 w-8 text-electric-400" aria-hidden="true" />
-        <p className="font-semibold text-white">{listeningLabel}</p>
+        <p className="font-semibold text-neutral-900">{listeningLabel}</p>
         <p className="text-sm text-slate-400">Coaching starts after the caller has said a few sentences.</p>
       </div>
     );
@@ -81,7 +81,7 @@ function CoachPanel({ coach, thinking, lang, speakingText, onSpeak, listeningLab
         <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full opacity-20 blur-3xl" style={{ background: style.color }} aria-hidden="true" />
         <div className="relative flex items-center gap-4">
           <div className={`grid h-16 w-16 shrink-0 place-items-center rounded-2xl border ${style.border} ${style.bg}`}>
-            <span className="text-2xl font-extrabold tabular-nums text-white">{coach.riskScore}</span>
+            <span className="text-2xl font-extrabold tabular-nums text-neutral-900">{coach.riskScore}</span>
           </div>
           <div className="min-w-0 flex-1">
             <p className={`flex items-center gap-1.5 text-sm font-bold uppercase tracking-wider ${style.text}`}>
@@ -91,7 +91,7 @@ function CoachPanel({ coach, thinking, lang, speakingText, onSpeak, listeningLab
           </div>
           {thinking && <Loader2 className="h-5 w-5 animate-spin text-electric-400" aria-label="Updating coaching" />}
         </div>
-        {coach.alert && <p className="relative mt-4 text-[15px] font-semibold leading-snug text-white">{coach.alert}</p>}
+        {coach.alert && <p className="relative mt-4 text-lg font-semibold leading-snug text-neutral-900">{coach.alert}</p>}
       </section>
 
       {coach.shouldHangUp && (
@@ -114,7 +114,7 @@ function CoachPanel({ coach, thinking, lang, speakingText, onSpeak, listeningLab
           <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-electric-300">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Say this now
           </p>
-          <p className="text-xl font-semibold leading-snug text-white">“{coach.sayThis}”</p>
+          <p className="text-2xl font-bold leading-snug text-neutral-900 sm:text-3xl">“{coach.sayThis}”</p>
           <div className="mt-4">
             <SpeakButton text={coach.sayThis} lang={lang} speakingText={speakingText} onSpeak={onSpeak} size="lg" />
           </div>
@@ -130,7 +130,7 @@ function CoachPanel({ coach, thinking, lang, speakingText, onSpeak, listeningLab
           <ul className="space-y-2.5">
             {coach.askThis.map((q) => (
               <li key={q} className="flex items-start justify-between gap-3 rounded-xl bg-ink-950/70 p-3">
-                <span className="text-sm leading-relaxed text-slate-200">{q}</span>
+                <span className="text-base leading-relaxed text-slate-100 sm:text-lg">{q}</span>
                 <SpeakButton text={q} lang={lang} speakingText={speakingText} onSpeak={onSpeak} />
               </li>
             ))}
@@ -146,7 +146,7 @@ function CoachPanel({ coach, thinking, lang, speakingText, onSpeak, listeningLab
           </p>
           <ul className="space-y-2">
             {coach.doNot.map((d) => (
-              <li key={d} className="flex items-start gap-2 text-sm text-slate-200">
+              <li key={d} className="flex items-start gap-2 text-base text-slate-100 sm:text-lg">
                 <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-red-400" aria-hidden="true" />
                 {d}
               </li>
@@ -422,7 +422,7 @@ export default function LiveCall() {
           <p className="flex items-center gap-2 text-sm font-semibold text-electric-400">
             <Phone className="h-4 w-4" aria-hidden="true" /> Live Call Shield
           </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl">An AI companion on your call</h1>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-neutral-900 sm:text-4xl">An AI companion on your call</h1>
           <p className="mt-3 text-slate-400">
             Put a suspicious call on speakerphone. ScamSathi listens to both sides, spots manipulation as it happens and tells you exactly what to say.
             Tap <span className="font-semibold text-slate-200">Speak this for me</span> and the AI says it aloud for you.
@@ -448,7 +448,28 @@ export default function LiveCall() {
       {!active && segments.length === 0 && (
         <section className="mt-8 grid gap-5 lg:grid-cols-[1.3fr_1fr]">
           <div className="card p-6 sm:p-8">
-            <h2 className="text-lg font-semibold text-white">How to use it during a call</h2>
+            {/* The action comes first: someone on a scary call should not have to scroll. */}
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <button
+                type="button"
+                onClick={startMic}
+                disabled={!recognition.supported}
+                className="focus-ring animate-soft-pulse inline-flex min-h-16 flex-1 items-center justify-center gap-3 rounded-2xl bg-red-500 px-8 py-4 text-xl font-bold text-white shadow-lg transition hover:bg-red-600 disabled:opacity-50"
+              >
+                <Mic className="h-7 w-7" aria-hidden="true" /> Start listening
+              </button>
+              <button
+                type="button"
+                onClick={startDemo}
+                className="focus-ring inline-flex min-h-16 flex-1 items-center justify-center gap-3 rounded-2xl border border-line bg-ink-900/70 px-8 py-4 text-xl font-semibold text-slate-100 transition hover:border-electric-500/50"
+              >
+                <Play className="h-6 w-6" aria-hidden="true" /> Try a demo scam call
+              </button>
+            </div>
+            {!recognition.supported && (
+              <p className="mt-3 text-base text-amber-200">Live listening needs Google Chrome or Microsoft Edge. You can still try the demo call.</p>
+            )}
+            <h2 className="mt-8 text-2xl text-neutral-900">How to use it during a call</h2>
             <ol className="mt-5 space-y-4">
               {[
                 { icon: Smartphone, text: 'Put the phone call on speakerphone and keep this screen close to the phone.' },
@@ -459,35 +480,15 @@ export default function LiveCall() {
                   <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-electric-500/10 text-electric-300">
                     <Icon className="h-4 w-4" aria-hidden="true" />
                   </span>
-                  <span className="pt-1 text-[15px] text-slate-200">
+                  <span className="pt-1 text-lg text-slate-100">
                     <span className="mr-1 font-mono text-xs text-slate-500">{i + 1}.</span> {text}
                   </span>
                 </li>
               ))}
             </ol>
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-              <button
-                type="button"
-                onClick={startMic}
-                disabled={!recognition.supported}
-                className="focus-ring inline-flex items-center justify-center gap-2 rounded-xl bg-electric-500 px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-electric-600/30 transition hover:bg-electric-400 disabled:opacity-50"
-              >
-                <Mic className="h-5 w-5" aria-hidden="true" /> Start listening
-              </button>
-              <button
-                type="button"
-                onClick={startDemo}
-                className="focus-ring inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-ink-900/70 px-6 py-3.5 text-base font-semibold text-slate-100 transition hover:border-electric-500/50"
-              >
-                <Play className="h-5 w-5" aria-hidden="true" /> Try a demo scam call
-              </button>
-            </div>
-            {!recognition.supported && (
-              <p className="mt-3 text-sm text-yellow-200">Live listening needs Google Chrome or Microsoft Edge. You can still try the demo call.</p>
-            )}
           </div>
           <div className="card space-y-4 p-6 text-sm leading-relaxed text-slate-400">
-            <h2 className="flex items-center gap-2 font-semibold text-white">
+            <h2 className="flex items-center gap-2 font-semibold text-neutral-900">
               <ShieldCheck className="h-4 w-4 text-electric-400" aria-hidden="true" /> Good to know
             </h2>
             <p>Web browsers cannot read phone calls directly, so ScamSathi listens through the microphone while your call is on speaker.</p>
@@ -504,14 +505,15 @@ export default function LiveCall() {
           <div className="card mt-8 flex flex-wrap items-center justify-between gap-3 px-5 py-3">
             <div className="flex items-center gap-3">
               {active ? (
-                <span className="relative flex h-3 w-3">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
-                  <span className="relative inline-flex h-3 w-3 rounded-full bg-red-500" />
+                <span className="flex h-6 items-center gap-1" aria-hidden="true">
+                  {[0, 0.15, 0.3, 0.45, 0.6].map((d) => (
+                    <span key={d} className="wave-bar h-6 w-1.5 rounded-full bg-red-400" style={{ animationDelay: `${d}s` }} />
+                  ))}
                 </span>
               ) : (
                 <span className="h-3 w-3 rounded-full bg-slate-600" />
               )}
-              <span className="font-semibold text-white">
+              <span className="text-lg font-semibold text-neutral-900">
                 {mode === 'demo' ? 'Demo scam call (simulation)' : active ? 'Listening to your call' : 'Call ended'}
               </span>
               {active && <span className="font-mono text-sm tabular-nums text-slate-400">{clock}</span>}
@@ -534,7 +536,7 @@ export default function LiveCall() {
                     type="button"
                     onClick={startMic}
                     disabled={!recognition.supported}
-                    className="focus-ring inline-flex items-center gap-2 rounded-xl bg-electric-500 px-4 py-2 text-sm font-semibold text-white hover:bg-electric-400 disabled:opacity-50"
+                    className="focus-ring inline-flex items-center gap-2 rounded-xl bg-neutral-900 px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-700 disabled:opacity-50"
                   >
                     <Mic className="h-4 w-4" aria-hidden="true" /> Listen again
                   </button>
@@ -581,7 +583,7 @@ export default function LiveCall() {
 
             <section className="card flex flex-col p-5 lg:sticky lg:top-20 lg:order-1 lg:col-span-3 lg:self-start" aria-labelledby="transcript-title">
               <div className="mb-3 flex items-center justify-between">
-                <h2 id="transcript-title" className="flex items-center gap-2 text-sm font-semibold text-white">
+                <h2 id="transcript-title" className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
                   {active ? <Mic className="h-4 w-4 text-red-300" aria-hidden="true" /> : <MicOff className="h-4 w-4 text-slate-500" aria-hidden="true" />}
                   Live transcript
                 </h2>
@@ -597,9 +599,9 @@ export default function LiveCall() {
                   return (
                     <div key={s.id} className={`flex ${isYou ? 'justify-end' : 'justify-start'}`}>
                       <div
-                        className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-[15px] leading-relaxed ${
+                        className={`max-w-[85%] rounded-2xl px-4 py-3 text-lg leading-relaxed ${
                           isYou
-                            ? 'rounded-tr-sm bg-electric-600/30 text-white'
+                            ? 'rounded-tr-sm bg-electric-600/30 text-neutral-900'
                             : isCaller
                               ? 'rounded-tl-sm bg-red-500/10 text-slate-100 ring-1 ring-red-500/20'
                               : 'rounded-tl-sm bg-ink-800 text-slate-100'

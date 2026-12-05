@@ -14,22 +14,22 @@ export default function HeroPreview() {
         </div>
 
         <div className="flex items-center gap-5">
-          <div className="relative grid h-24 w-24 shrink-0 place-items-center rounded-full" style={{ background: 'conic-gradient(#f87171 0 94%, rgb(30 42 82) 94% 100%)' }}>
+          <div className="relative grid h-24 w-24 shrink-0 place-items-center rounded-full" style={{ background: 'conic-gradient(#f87171 0 94%, #e7e5e0 94% 100%)' }}>
             <div className="grid h-[76px] w-[76px] place-items-center rounded-full bg-ink-900">
-              <span className="text-3xl font-extrabold text-white">94</span>
+              <span className="text-3xl font-extrabold text-neutral-900">94</span>
             </div>
           </div>
           <div>
             <p className="text-xs text-slate-500">Scam category</p>
-            <p className="font-semibold text-white">Digital Arrest Scam</p>
+            <p className="font-semibold text-neutral-900">Digital Arrest Scam</p>
             <p className="mt-1 text-sm text-slate-400">Fake CBI officer demanding money and secrecy.</p>
           </div>
         </div>
 
         <div className="mt-5 rounded-xl bg-ink-950/80 p-4 text-sm leading-7 text-slate-300">
-          “I am calling from <mark className="rounded bg-red-500/25 px-0.5 text-white">CBI cyber crime branch</mark>. You are under
-          digital arrest. <mark className="rounded bg-red-500/25 px-0.5 text-white">Do not tell your family</mark>. Transfer the money{' '}
-          <mark className="rounded bg-orange-500/20 px-0.5 text-white">within 2 hours</mark>.”
+          “I am calling from <mark className="rounded bg-red-500/25 px-0.5 text-neutral-900">CBI cyber crime branch</mark>. You are under
+          digital arrest. <mark className="rounded bg-red-500/25 px-0.5 text-neutral-900">Do not tell your family</mark>. Transfer the money{' '}
+          <mark className="rounded bg-orange-500/20 px-0.5 text-neutral-900">within 2 hours</mark>.”
         </div>
 
         <ul className="mt-4 grid gap-2 sm:grid-cols-3">

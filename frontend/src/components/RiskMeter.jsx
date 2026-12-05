@@ -22,8 +22,8 @@ export default function RiskMeter({ score }) {
           className="absolute top-0 -translate-x-1/2 transition-[left] duration-1000 ease-out"
           style={{ left: `${shown}%` }}
         >
-          <span className="block rounded-lg bg-white px-2.5 py-1 text-sm font-extrabold tabular-nums text-ink-950 shadow-lg">{score}</span>
-          <span className="mx-auto block h-0 w-0 border-x-[6px] border-t-[6px] border-x-transparent border-t-white" />
+          <span className="block rounded-lg bg-neutral-900 px-2.5 py-1 text-sm font-extrabold tabular-nums text-white shadow-lg">{score}</span>
+          <span className="mx-auto block h-0 w-0 border-x-[6px] border-t-[6px] border-x-transparent border-t-neutral-900" />
         </div>
         <div className="flex h-4 overflow-hidden rounded-full">
           {BANDS.map((b) => (

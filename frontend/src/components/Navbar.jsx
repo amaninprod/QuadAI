@@ -13,7 +13,7 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
   const linkClass = ({ isActive }) =>
     `focus-ring inline-flex min-h-11 items-center gap-2 rounded-xl px-3.5 text-[15px] font-semibold transition-colors ${
-      isActive ? 'bg-white/10 text-white' : 'text-slate-300 hover:bg-white/5 hover:text-white'
+      isActive ? 'bg-black/[0.06] text-neutral-900' : 'text-slate-300 hover:bg-black/5 hover:text-neutral-900'
     }`;
 
   return (
