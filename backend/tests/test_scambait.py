@@ -95,3 +95,9 @@ def test_model_failure_uses_offline(monkeypatch):
 
 def test_empty_request_is_rejected():
     assert client.post("/api/scambait/respond", json={"personality": "CONFUSED_UNCLE"}).status_code == 422
+
+
+def test_technical_professor_persona_is_accepted():
+    res = client.post("/api/scambait/respond", json=_request("TECHNICAL_PROFESSOR").model_dump())
+    assert res.status_code == 200 and res.json()["reply"] in scambait.FALLBACK_REPLIES["TECHNICAL_PROFESSOR"]
+

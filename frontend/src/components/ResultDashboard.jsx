@@ -23,7 +23,7 @@ import { VERDICTS } from '../lib/plain.js';
 import { speak, stopSpeaking, ttsSupported } from '../lib/speech.js';
 import { saveHandoff } from '../lib/scambait.js';
 import { useNavigate } from 'react-router-dom';
-import { Wand2 } from 'lucide-react';
+import { FileSearch, Wand2 } from 'lucide-react';
 
 const VERDICT_ICONS = { LOW: ShieldCheck, MEDIUM: AlertTriangle, HIGH: ShieldAlert, CRITICAL: Siren };
 
@@ -188,13 +188,22 @@ export default function ResultDashboard({ result, message, onCheckAnother }) {
             <h2 className="text-2xl text-neutral-900">Turn the tables</h2>
             <p className="mt-1 text-base text-slate-300">See how a calm, clever reply could expose this scammer, in a safe simulation.</p>
           </div>
-          <button
-            type="button"
-            onClick={outsmart}
-            className="focus-ring inline-flex min-h-14 shrink-0 items-center justify-center gap-2 rounded-2xl bg-neutral-900 px-6 text-lg font-bold text-white hover:bg-neutral-700"
-          >
-            <Wand2 className="h-5 w-5" aria-hidden="true" /> Outsmart This Scammer
-          </button>
+          <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+            <button
+              type="button"
+              onClick={outsmart}
+              className="focus-ring inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-neutral-900 px-6 text-lg font-bold text-white hover:bg-neutral-700"
+            >
+              <Wand2 className="h-5 w-5" aria-hidden="true" /> Outsmart This Scammer
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/intel', { state: { source: 'xray', message, analysis: result } })}
+              className="focus-ring inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-line bg-white px-6 text-lg font-semibold text-neutral-900 hover:border-electric-500/50"
+            >
+              <FileSearch className="h-5 w-5" aria-hidden="true" /> Generate Intelligence Report
+            </button>
+          </div>
         </section>
       )}
 

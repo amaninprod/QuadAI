@@ -44,6 +44,12 @@ FALLBACK_REPLIES: dict[str, list[str]] = {
         "Thank you most sincerely for your patience. Kindly tell me your office and designation so I can confirm.",
         "With the deepest respect, I shall visit the branch in person. I trust you will kindly understand.",
     ],
+    "TECHNICAL_PROFESSOR": [
+        "Before we proceed, kindly clarify which section of which statute permits an arrest over a telephone call. Procedure matters.",
+        "Interesting. Under what jurisdiction does your office operate, and what is the written verification protocol for such cases?",
+        "Strictly speaking, a summons must be served in writing. Could you explain why the standard procedure was not followed here?",
+        "I must insist on doing this by the book. Which official website lists your department so I can verify it independently?",
+    ],
 }
 
 _NEXT_MOVE = {

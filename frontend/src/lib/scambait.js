@@ -8,20 +8,30 @@ export const PERSONAS = [
   {
     id: 'CONFUSED_UNCLE',
     emoji: '🧓',
-    name: 'Confused Uncle',
-    blurb: 'Innocent, a little lost, asks simple questions.',
+    name: 'The Confused Uncle',
+    blurb: 'Pretends not to understand technology.',
+    image: '/personas/confused-uncle.jpg',
   },
   {
     id: 'CURIOUS_DETECTIVE',
     emoji: '🕵️',
-    name: 'Curious Detective',
-    blurb: 'Polite but sharp. Asks for proof and case numbers.',
+    name: 'The Curious Detective',
+    blurb: 'Asks for verifiable details.',
+    image: '/personas/curious-detective.jpg',
   },
   {
     id: 'OVERLY_POLITE',
     emoji: '🙏',
-    name: 'Overly Polite',
-    blurb: 'So courteous, yet never shares a thing.',
+    name: 'The Overly Polite Customer',
+    blurb: 'Responds politely and asks harmless questions.',
+    image: '/personas/overly-polite.jpg',
+  },
+  {
+    id: 'TECHNICAL_PROFESSOR',
+    emoji: '🧑‍🏫',
+    name: 'The Technical Professor',
+    blurb: 'Asks elaborate but harmless clarification questions.',
+    image: '/personas/technical-professor.jpg',
   },
 ];
 
@@ -91,6 +101,13 @@ const OFFLINE_REPLIES = {
     'I am terribly sorry for the trouble, but I am not comfortable sending money over a call. Could you kindly guide me to the official office?',
     'Thank you for your concern, sir. With all respect, I will visit the nearest police station in person to cooperate fully.',
     'So sorry, sir, I never share OTPs, as my bank has kindly advised. Please do let me know the official verification channel.',
+  ],
+  TECHNICAL_PROFESSOR: [
+    'Fascinating. Before I proceed, kindly specify under which section of which Act this case is registered, and the exact jurisdiction of your office.',
+    'Procedurally, a summons is issued in writing, with a seal and a case number. Could you explain why this matter is being handled over a phone call instead?',
+    'I must ask: which RBI circular requires a citizen to transfer funds to a "verification account"? Please cite it officially so I can read it myself.',
+    'Interesting. What verification protocol does your department follow? I would like to confirm it independently through the official website.',
+    'One more clarification: an OTP is meant for the account holder alone. Which regulation permits an officer to request one? I will not share it, naturally.',
   ],
 };
 

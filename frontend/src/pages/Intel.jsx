@@ -395,10 +395,10 @@ export default function Intel() {
             <ol className="relative space-y-3 border-l-2 border-line pl-5">
               {report.timeline.map((t) => (
                 <li key={t.step} className="relative">
-                  <span className={`absolute -left-[29px] top-1 grid h-5 w-5 place-items-center rounded-full text-[10px] font-bold text-white ${t.actor === 'scammer' ? 'bg-red-500' : 'bg-neutral-900'}`}>
+                  <span className={`absolute -left-[29px] top-1 grid h-5 w-5 place-items-center rounded-full text-[10px] font-bold text-white ${t.actor === 'scammer' ? 'bg-red-500' : t.actor === 'unknown' ? 'bg-slate-500' : 'bg-neutral-900'}`}>
                     {t.step}
                   </span>
-                  <p className="text-sm font-semibold text-slate-500">{t.actor === 'scammer' ? (isLive ? 'Caller' : 'Scammer') : isLive ? 'You' : 'Victim'}</p>
+                  <p className="text-sm font-semibold text-slate-500">{t.actor === 'scammer' ? (isLive ? 'Caller' : 'Scammer') : t.actor === 'unknown' ? 'Speaker unclear (speech-to-text)' : isLive ? 'You' : 'Victim'}</p>
                   <p className="text-base text-slate-100">{t.summary}</p>
                 </li>
               ))}

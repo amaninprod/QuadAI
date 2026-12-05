@@ -75,14 +75,18 @@ export const api = {
     try {
       const r = await client.post('/api/intel/report', {
         text,
-        source,
+        // The backend accepts message | xray | scambait; a live-call transcript is sent as a message.
+        source: ['message', 'xray', 'scambait'].includes(source) ? source : 'message',
         scamAnalysis: compactAnalysis(analysis),
-        conversation: (conversation || []).map(({ role, text: t }) => ({ role, text: t })),
+        // Live-call lines can have an unclear speaker; then the labelled transcript text carries everything.
+        conversation: (conversation || []).every((m) => m.role === 'scammer' || m.role === 'user')
+          ? (conversation || []).map(({ role, text: t }) => ({ role, text: t }))
+          : [],
       });
       return { ...r.data, builtFrom: 'intel' };
     } catch (error) {
       const status = error?.response?.status;
-      if (status === 413 || status === 422 || status === 429) throw error;
+      if (status === 413 || status === 429) throw error;
       const base =
         analysis ||
         (await client.post('/api/analyze', { message: text.slice(0, 5000), channel: conversation?.length ? 'call_transcript' : 'auto', categoryHint: null }).then((res) => res.data));

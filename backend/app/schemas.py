@@ -136,7 +136,7 @@ class LiveCoachResponse(BaseModel):
 
 # ---------- ScamBait: simulated, never-sent replies that waste a scammer's time safely ----------
 
-Persona = Literal["CONFUSED_UNCLE", "CURIOUS_DETECTIVE", "OVERLY_POLITE"]
+Persona = Literal["CONFUSED_UNCLE", "CURIOUS_DETECTIVE", "OVERLY_POLITE", "TECHNICAL_PROFESSOR"]
 
 
 class ScamBaitTurn(BaseModel):
@@ -199,7 +199,7 @@ Status = Literal["observed", "inferred", "unknown"]
 
 class IntelRequest(BaseModel):
     text: str = Field(default="", max_length=20000)
-    source: Literal["message", "xray", "scambait"] = "message"
+    source: Literal["message", "xray", "scambait", "live"] = "message"
     scamAnalysis: dict = Field(default_factory=dict)
     conversation: list[ScamBaitTurn] = Field(default_factory=list, max_length=80)
 

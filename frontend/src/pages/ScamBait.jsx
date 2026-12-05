@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Check,
   ChevronDown,
   Copy,
   Eye,
+  FileSearch,
   FlaskConical,
   Lightbulb,
   Play,
@@ -71,10 +72,10 @@ function AiBubble({ m, copiedId, onCopy }) {
   const [why, setWhy] = useState(false);
   const persona = PERSONAS.find((p) => p.id === m.persona);
   return (
-    <div className="animate-fade-up flex justify-end">
+    <div className="animate-fade-up flex items-end justify-end gap-2">
       <div className="max-w-[85%]">
         <p className="mb-1 text-right text-xs font-semibold text-slate-500">
-          {persona?.emoji} {persona?.name} · ScamSathi AI{m.engine === 'demo' ? ' · offline reply' : ''}
+          {persona?.name} · ScamSathi AI{m.engine === 'demo' ? ' · offline reply' : ''}
         </p>
         <div className="rounded-2xl rounded-tr-sm bg-neutral-900 px-4 py-3 text-lg leading-relaxed text-white">{m.text}</div>
         <div className="mt-1.5 flex flex-wrap justify-end gap-2">
@@ -100,6 +101,9 @@ function AiBubble({ m, copiedId, onCopy }) {
         </div>
         {why && <p className="animate-fade-up mt-2 rounded-xl bg-electric-500/10 px-3 py-2 text-base text-slate-300">{m.explanation}</p>}
       </div>
+      {persona?.image && (
+        <img src={persona.image} alt={persona.name} className="mb-10 h-8 w-8 shrink-0 rounded-full border border-line bg-white object-cover object-top" />
+      )}
     </div>
   );
 }
@@ -121,6 +125,7 @@ function IntelRow({ label, kind, children }) {
 
 export default function ScamBait() {
   const location = useLocation();
+  const navigate = useNavigate();
   const [phase, setPhase] = useState('setup'); // setup | chat
   const [pasted, setPasted] = useState('');
   const [originalMessage, setOriginalMessage] = useState('');
@@ -382,13 +387,27 @@ export default function ScamBait() {
                   <p className="text-sm text-slate-500">Suspected scammer · simulated{fromXray ? ' · from Scam X-Ray' : ''}</p>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={reset}
-                className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-xl border border-line px-3.5 text-sm font-semibold text-slate-300 hover:text-neutral-900"
-              >
-                <RotateCcw className="h-4 w-4" aria-hidden="true" /> Reset
-              </button>
+              <div className="flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigate('/intel', {
+                      state: { source: 'scambait', message: originalMessage, analysis, conversation: messages.map(({ role, text }) => ({ role, text })) },
+                    })
+                  }
+                  disabled={generating || scammerTyping}
+                  className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-xl bg-neutral-900 px-3.5 text-sm font-semibold text-white hover:bg-neutral-700 disabled:opacity-50"
+                >
+                  <FileSearch className="h-4 w-4" aria-hidden="true" /> Analyze Conversation
+                </button>
+                <button
+                  type="button"
+                  onClick={reset}
+                  className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-xl border border-line px-3.5 text-sm font-semibold text-slate-300 hover:text-neutral-900"
+                >
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" /> Reset
+                </button>
+              </div>
             </div>
 
             <div ref={listRef} className="h-[30rem] space-y-4 overflow-y-auto bg-ink-950/60 p-4 sm:p-5" aria-live="polite" aria-label="Conversation">
@@ -414,20 +433,21 @@ export default function ScamBait() {
             <div className="space-y-4 border-t border-line p-4 sm:p-5">
               <fieldset>
                 <legend className="mb-2 text-sm font-semibold text-slate-400">Reply as</legend>
-                <div className="grid gap-2 sm:grid-cols-3">
+                <div className="grid gap-2 sm:grid-cols-2">
                   {PERSONAS.map((p) => (
                     <label
                       key={p.id}
-                      className={`flex min-h-16 cursor-pointer items-start gap-3 rounded-2xl border p-3 transition focus-within:outline-2 focus-within:outline-electric-400 ${
-                        persona === p.id ? 'border-neutral-900 bg-neutral-900/5' : 'border-line bg-white hover:border-electric-500/40'
+                      className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border bg-white px-2.5 py-2 transition focus-within:outline-2 focus-within:outline-electric-400 ${
+                        persona === p.id ? 'border-neutral-900 ring-1 ring-neutral-900' : 'border-line hover:border-electric-500/50'
                       }`}
                     >
                       <input type="radio" name="persona" value={p.id} checked={persona === p.id} onChange={() => setPersona(p.id)} className="sr-only" />
-                      <span className="text-2xl" aria-hidden="true">{p.emoji}</span>
-                      <span>
-                        <span className="block text-base font-semibold text-neutral-900">{p.name}</span>
-                        <span className="block text-sm leading-snug text-slate-400">{p.blurb}</span>
+                      <img src={p.image} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded-full border border-line object-cover object-top" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold text-neutral-900">{p.name}</span>
+                        <span className="block truncate text-xs text-slate-400">{p.blurb}</span>
                       </span>
+                      {persona === p.id && <Check className="h-4 w-4 shrink-0 text-neutral-900" aria-hidden="true" />}
                     </label>
                   ))}
                 </div>

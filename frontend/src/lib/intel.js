@@ -106,7 +106,8 @@ export function extractSignals(text) {
 
 /** Builds the transcript text sent for analysis from a ScamBait conversation. */
 export function conversationToText(conversation) {
-  return conversation.map((m) => `${m.role === 'scammer' ? 'Scammer' : 'Victim (AI reply)'}: ${m.text}`).join('\n');
+  const who = { scammer: 'Scammer', user: 'Victim', unknown: 'Speaker unclear' };
+  return conversation.map((m) => `${who[m.role] ?? 'Speaker unclear'}: ${m.text}`).join('\n');
 }
 
 const NEXT_BY_CATEGORY = [
@@ -132,7 +133,7 @@ export function buildReportFromAnalysis({ text, analysis, conversation = [] }) {
   const timeline = conversation.length
     ? conversation.map((m, i) => ({
         step: i + 1,
-        actor: m.role === 'scammer' ? 'scammer' : 'victim',
+        actor: m.role === 'scammer' ? 'scammer' : m.role === 'unknown' ? 'unknown' : 'victim',
         summary: m.text.length > 140 ? `${m.text.slice(0, 137)}…` : m.text,
         evidence: null,
       }))

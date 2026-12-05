@@ -16,8 +16,12 @@ import {
   Square,
   Volume2,
   Loader2,
+  FileSearch,
+  Eye,
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import ErrorBanner from '../components/ErrorBanner.jsx';
+import { extractSignals } from '../lib/intel.js';
 import { TACTIC_ICONS } from '../components/TacticCard.jsx';
 import { api, friendlyError } from '../lib/api.js';
 import { RISK_STYLES } from '../lib/risk.js';
@@ -88,6 +92,7 @@ function CoachPanel({ coach, thinking, lang, speakingText, onSpeak, listeningLab
               <Icon className="h-4 w-4" aria-hidden="true" /> {style.label}
             </p>
             <p className="truncate text-sm text-slate-300">{coach.scamCategory}</p>
+            <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-electric-300">AI assessment · may change as the call goes on</p>
           </div>
           {thinking && <Loader2 className="h-5 w-5 animate-spin text-electric-400" aria-label="Updating coaching" />}
         </div>
@@ -189,7 +194,49 @@ function CoachPanel({ coach, thinking, lang, speakingText, onSpeak, listeningLab
   );
 }
 
+/** On-device red flags from the caller's words, each with the exact transcript excerpt. */
+function LiveRedFlags({ segments }) {
+  const heard = segments.filter((s) => !s.speaker?.startsWith('You')).map((s) => s.text).join('\n');
+  const sig = useMemo(() => extractSignals(heard), [heard]);
+  const groups = [
+    ['Sensitive information requested', sig.sensitive],
+    ['Payment demanded', sig.payment],
+    ['Threats and promises', sig.threats],
+    ['Urgency and "stay on the call"', sig.urgency],
+  ].filter(([, items]) => items.length);
+  if (!heard) return null;
+  return (
+    <section className="card mt-4 p-5" aria-labelledby="redflags-title" aria-live="polite">
+      <h3 id="redflags-title" className="flex items-center justify-between gap-2 text-base font-semibold text-neutral-900">
+        <span className="flex items-center gap-2"><Eye className="h-4 w-4 text-electric-400" aria-hidden="true" /> Red flags heard</span>
+        <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-200">OBSERVED IN TRANSCRIPT</span>
+      </h3>
+      {groups.length === 0 ? (
+        <p className="mt-2 text-sm text-slate-400">No red-flag words heard yet.</p>
+      ) : (
+        <div className="mt-3 space-y-3">
+          {groups.map(([label, items]) => (
+            <div key={label}>
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{label}</p>
+              <ul className="mt-1 space-y-1.5">
+                {items.map((it) => (
+                  <li key={it.item} className="animate-fade-up rounded-lg border border-line bg-ink-950/60 p-2.5">
+                    <p className="text-sm font-semibold text-neutral-900">{it.text || it.item}</p>
+                    <p className="text-sm italic text-slate-400">“{it.evidence}”</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+      <p className="mt-3 text-xs text-slate-500">Found on your device by matching the transcript. Speech-to-text can mishear words.</p>
+    </section>
+  );
+}
+
 export default function LiveCall() {
+  const navigate = useNavigate();
   const [language, setLanguage] = useState(LANGUAGES[0]);
   const [mode, setMode] = useState('idle'); // idle | mic | demo
   const [segments, setSegments] = useState([]); // {id, speaker, text}
@@ -562,6 +609,35 @@ export default function LiveCall() {
             </div>
           )}
 
+          {!active && segments.length > 0 && (
+            <div className="card mt-4 flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-lg font-semibold text-neutral-900">Call ended. Create a Scam Intelligence report?</p>
+                <p className="text-sm text-slate-400">
+                  Uses the transcript above ({segments.length} lines). Personal numbers are masked before it is sent to the same AI used during the call. Nothing is saved.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  navigate('/intel', {
+                    state: {
+                      source: 'live',
+                      incomplete: true,
+                      conversation: segments.map((s) => ({
+                        role: s.speaker === 'Caller' ? 'scammer' : s.speaker?.startsWith('You') ? 'user' : 'unknown',
+                        text: s.text,
+                      })),
+                    },
+                  })
+                }
+                className="focus-ring inline-flex min-h-14 shrink-0 items-center justify-center gap-2 rounded-2xl bg-neutral-900 px-6 text-lg font-bold text-white hover:bg-neutral-700"
+              >
+                <FileSearch className="h-5 w-5" aria-hidden="true" /> Generate Intelligence Report
+              </button>
+            </div>
+          )}
+
           {shownError && (
             <div className="mt-4">
               <ErrorBanner message={shownError} />
@@ -579,6 +655,7 @@ export default function LiveCall() {
                 onSpeak={speakForMe}
                 listeningLabel={mode === 'demo' ? 'Listening to the demo call…' : 'Listening…'}
               />
+              <LiveRedFlags segments={segments} />
             </div>
 
             <section className="card flex flex-col p-5 lg:sticky lg:top-20 lg:order-1 lg:col-span-3 lg:self-start" aria-labelledby="transcript-title">
