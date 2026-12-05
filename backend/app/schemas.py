@@ -17,7 +17,7 @@ RiskLevel = Literal["LOW", "MEDIUM", "HIGH", "CRITICAL"]
 
 
 class AnalyzeRequest(BaseModel):
-    message: str = Field(..., description="The suspicious message, email or call transcript.")
+    message: str = Field(..., max_length=20000, description="The suspicious message, email or call transcript.")
     channel: Channel = "auto"
     categoryHint: Optional[str] = Field(
         default=None, max_length=80, description="User's guess at the scam type, or null to auto-detect."
@@ -80,6 +80,7 @@ class AnalysisResponse(BaseModel):
     notice: Optional[str] = None
     redactions: int = 0
     cached: bool = False
+    analyzedText: str = Field(default="", description="The message as analysed, with personal numbers masked.")
 
 
 class QuizOptionResult(BaseModel):

@@ -1,167 +1,214 @@
-"""Analysis pipeline: redact -> Gemini -> validate and ground evidence -> respond.
-
-Falls back to clearly labelled demo mode (rule-based) when there is no API key
-or the AI call fails. Messages are never written to disk or logs; only a hash
-of the redacted text is kept in a small in-memory cache.
-"""
+"""Turns a message into a verified AnalysisResponse: redact, ask Gemini, check, fall back."""
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
 import re
+import time
 from collections import OrderedDict
 
-from .config import Settings
-from .gemini_client import GeminiAnalyzer, GeminiError
+from google import genai
+from google.genai import types
+
+from .config import settings
+from .demo import demo_analysis
+from .prompt import SYSTEM_PROMPT, build_user_prompt
 from .redact import redact
-from .rules import analyze_with_rules
-from .schemas import AiAnalysis, AnalysisResponse
+from .schemas import AiAnalysis, AiTactic, AnalysisResponse, ManipulationTactic
 from .tactics import LOW_RISK_REPORTING_ADVICE, REPORTING_ADVICE, TACTICS, risk_level_for
 
-log = logging.getLogger("scamsathi")
+logger = logging.getLogger("scamsathi.analyzer")
+# Gemini 3 responses carry a thought signature part; the SDK warns about it on every call.
+logging.getLogger("google_genai.types").setLevel(logging.ERROR)
 
-_PLACEHOLDER = re.compile(r"\[(EMAIL|UPI_ID|CARD_NUMBER|PHONE|AADHAAR|PAN|ACCOUNT_NUMBER|CODE)\]")
+_SEVERITY_RANK = {"HIGH": 3, "MEDIUM": 2, "LOW": 1}
 _QUOTES = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"', "–": "-", "—": "-"})
-_HELPLINE = re.compile(r"1930|cybercrime\.gov\.in", re.IGNORECASE)
-_SEVERITY_ORDER = {"HIGH": 0, "MEDIUM": 1, "LOW": 2}
+
+AI_BUSY_NOTICE = (
+    "The AI service did not respond in time, so this result comes from ScamSathi's offline safety rules. "
+    "It is still a useful guide."
+)
+NO_KEY_NOTICE = "Running in offline mode (no AI key configured). This result comes from built-in safety rules."
 
 
-def _normalize(text: str) -> str:
-    return re.sub(r"\s+", " ", text.translate(_QUOTES)).strip().lower().strip(" .,!?\"'")
+# ---------- Evidence checks and clean-up ----------
 
 
-def evidence_is_grounded(evidence: str, source: str) -> bool:
-    """True when the quoted evidence really appears in the submitted message.
-
-    Masked placeholders and "..." gaps are allowed: every remaining fragment
-    of meaningful length must appear in the source text.
-    """
-    norm_source = _normalize(_PLACEHOLDER.sub(" ", source))
-    pieces = re.split(r"\.\.\.|…", _PLACEHOLDER.sub("...", evidence))
-    fragments = [_normalize(p) for p in pieces]
-    fragments = [f for f in fragments if len(f) >= 4]
-    return bool(fragments) and all(f in norm_source for f in fragments)
+def _normalise(text: str) -> str:
+    text = re.sub(r"\s+", " ", text.translate(_QUOTES).lower())
+    return text.strip(" .,!?:;\"'")
 
 
-def _clean_list(items: list[str], limit: int) -> list[str]:
+def evidence_in_text(evidence: str, text: str) -> bool:
+    """True when the quoted evidence really appears in the analysed message."""
+    quote = _normalise(evidence)
+    return len(quote) >= 3 and quote in _normalise(text)
+
+
+def _clip(value: str, limit: int) -> str:
+    value = (value or "").strip()
+    return value if len(value) <= limit else value[: limit - 1].rstrip() + "…"
+
+
+def _clean_list(items: list[str], max_items: int, max_chars: int) -> list[str]:
     seen: set[str] = set()
     out: list[str] = []
     for item in items:
-        text = item.strip()
-        key = text.lower()
-        if text and key not in seen:
-            seen.add(key)
+        text = _clip(item, max_chars)
+        if text and text.lower() not in seen:
+            seen.add(text.lower())
             out.append(text)
-    return out[:limit]
+    return out[:max_items]
 
 
-def build_response_from_ai(ai: AiAnalysis, redacted_text: str, model: str) -> dict:
+def finalize(
+    ai: AiAnalysis,
+    *,
+    analysed_text: str,
+    engine: str,
+    redactions: int,
+    notice: str | None = None,
+) -> AnalysisResponse:
+    """Applies the server's own rules on top of whatever the engine returned."""
     score = max(0, min(100, int(ai.riskScore)))
-    level = risk_level_for(score)
+    suspicious = score >= 30
 
-    tactics: list[dict] = []
-    used: set[str] = set()
-    for t in ai.manipulationTactics:
-        evidence = t.evidence.strip().strip('"')
-        if t.tactic in used or not evidence:
+    strongest: dict[str, AiTactic] = {}
+    for tactic in ai.manipulationTactics:
+        if tactic.tactic not in TACTICS:
             continue
-        used.add(t.tactic)
-        tactics.append(
-            {
-                "id": t.tactic,
-                "name": TACTICS[t.tactic]["name"],
-                "evidence": evidence,
-                "explanation": t.explanation.strip(),
-                "severity": t.severity,
-                "evidenceVerified": evidence_is_grounded(evidence, redacted_text),
-            }
+        current = strongest.get(tactic.tactic)
+        if current is None or _SEVERITY_RANK[tactic.severity] > _SEVERITY_RANK[current.severity]:
+            strongest[tactic.tactic] = tactic
+
+    tactics = sorted(
+        (
+            ManipulationTactic(
+                id=tid,
+                name=TACTICS[tid]["name"],
+                evidence=_clip(t.evidence, 300),
+                explanation=_clip(t.explanation, 400),
+                severity=t.severity,
+                evidenceVerified=evidence_in_text(t.evidence, analysed_text),
+            )
+            for tid, t in strongest.items()
+        ),
+        key=lambda t: -_SEVERITY_RANK[t.severity],
+    )
+
+    category = _clip(ai.scamCategory, 60) or (
+        "Other Suspicious Message" if suspicious else "No Clear Scam Indicators"
+    )
+
+    return AnalysisResponse(
+        riskScore=score,
+        riskLevel=risk_level_for(score),
+        scamCategory=category,
+        summary=_clip(ai.summary, 600),
+        isSuspicious=suspicious,
+        insufficientContent=ai.insufficientContent,
+        manipulationTactics=tactics,
+        redFlags=_clean_list(ai.redFlags, 6, 160),
+        recommendedActions=_clean_list(ai.recommendedActions, 5, 240),
+        reportingAdvice=REPORTING_ADVICE if suspicious else LOW_RISK_REPORTING_ADVICE,
+        limitations=_clip(ai.limitations, 400),
+        engine=engine,
+        model=settings.gemini_model if engine == "gemini" else None,
+        notice=notice,
+        redactions=redactions,
+        analyzedText=analysed_text,
+    )
+
+
+# ---------- Small in-memory cache (identical messages are common when a scam goes viral) ----------
+
+
+class _TTLCache:
+    def __init__(self, max_items: int = 256, ttl_seconds: float = 3600) -> None:
+        self._items: OrderedDict[str, tuple[float, AnalysisResponse]] = OrderedDict()
+        self._max = max_items
+        self._ttl = ttl_seconds
+
+    def get(self, key: str) -> AnalysisResponse | None:
+        entry = self._items.get(key)
+        if entry is None:
+            return None
+        stored_at, value = entry
+        if time.monotonic() - stored_at > self._ttl:
+            self._items.pop(key, None)
+            return None
+        self._items.move_to_end(key)
+        return value
+
+    def set(self, key: str, value: AnalysisResponse) -> None:
+        self._items[key] = (time.monotonic(), value)
+        self._items.move_to_end(key)
+        while len(self._items) > self._max:
+            self._items.popitem(last=False)
+
+    def clear(self) -> None:
+        self._items.clear()
+
+
+cache = _TTLCache()
+
+
+# ---------- Gemini ----------
+
+_client: genai.Client | None = None
+
+
+def _get_client() -> genai.Client:
+    global _client
+    if _client is None:
+        _client = genai.Client(
+            api_key=settings.gemini_api_key,
+            http_options=types.HttpOptions(timeout=int(settings.gemini_timeout_seconds * 1000)),
         )
-    # Strongest, verified evidence first.
-    tactics.sort(key=lambda t: (not t["evidenceVerified"], _SEVERITY_ORDER[t["severity"]]))
-
-    actions = _clean_list(ai.recommendedActions, 5)
-    if score >= 60 and not any(_HELPLINE.search(a) for a in actions):
-        actions = actions[:4] + ["If you have shared details or paid money, call 1930 or report at cybercrime.gov.in."]
-    if not actions:
-        actions = ["Never share an OTP, UPI PIN, CVV or password with anyone."]
-
-    category = ai.scamCategory.strip() or ("No Clear Scam Indicators" if score < 30 else "Other Suspicious Message")
-    if score < 30 and not tactics:
-        category = "No Clear Scam Indicators"
-
-    return {
-        "riskScore": score,
-        "riskLevel": level,
-        "scamCategory": category,
-        "summary": ai.summary.strip(),
-        "isSuspicious": score >= 30,
-        "insufficientContent": ai.insufficientContent,
-        "manipulationTactics": tactics,
-        "redFlags": _clean_list(ai.redFlags, 6),
-        "recommendedActions": actions,
-        "reportingAdvice": REPORTING_ADVICE if score >= 30 else LOW_RISK_REPORTING_ADVICE,
-        "limitations": ai.limitations.strip(),
-        "engine": "gemini",
-        "model": model,
-        "notice": None,
-    }
+    return _client
 
 
-class Analyzer:
-    def __init__(self, settings: Settings, gemini: GeminiAnalyzer | None = None, cache_size: int = 128) -> None:
-        self._settings = settings
-        self._gemini = gemini
-        if self._gemini is None and settings.ai_enabled:
-            self._gemini = GeminiAnalyzer(settings.gemini_api_key, settings.gemini_model, settings.gemini_timeout_seconds)
-        self._cache: OrderedDict[str, dict] = OrderedDict()
-        self._cache_size = cache_size
+async def ask_gemini(prompt: str) -> AiAnalysis:
+    response = await asyncio.wait_for(
+        _get_client().aio.models.generate_content(
+            model=settings.gemini_model,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=SYSTEM_PROMPT,
+                response_mime_type="application/json",
+                response_schema=AiAnalysis,
+                temperature=0.2,
+            ),
+        ),
+        timeout=settings.gemini_timeout_seconds + 2,
+    )
+    if isinstance(response.parsed, AiAnalysis):
+        return response.parsed
+    parts = response.candidates[0].content.parts if response.candidates else []
+    return AiAnalysis.model_validate_json("".join(p.text or "" for p in parts))
 
-    @property
-    def ai_enabled(self) -> bool:
-        return self._gemini is not None
 
-    def _cache_get(self, key: str) -> dict | None:
-        if key in self._cache:
-            self._cache.move_to_end(key)
-            return self._cache[key]
-        return None
+async def analyze_message(message: str, channel: str = "auto", category_hint: str | None = None) -> AnalysisResponse:
+    redacted, redactions = redact(message)
+    key = hashlib.sha256(f"{channel}|{category_hint or ''}|{redacted}".encode()).hexdigest()
 
-    def _cache_set(self, key: str, value: dict) -> None:
-        self._cache[key] = value
-        self._cache.move_to_end(key)
-        while len(self._cache) > self._cache_size:
-            self._cache.popitem(last=False)
+    cached = cache.get(key)
+    if cached is not None:
+        return cached.model_copy(update={"cached": True})
 
-    async def analyze(self, message: str, channel: str = "auto", category_hint: str | None = None) -> AnalysisResponse:
-        redacted, redactions = redact(message)
-
-        if self._gemini is None:
-            demo = analyze_with_rules(redacted)
-            demo.update(
-                engine="demo",
-                model=None,
-                notice="Demo mode: no Gemini API key is configured, so this result comes from built-in scam-phrase rules, not live AI.",
-            )
-            return AnalysisResponse(**demo, redactions=redactions)
-
-        key = hashlib.sha256(f"{channel}\0{category_hint or ''}\0{redacted}".encode()).hexdigest()
-        cached = self._cache_get(key)
-        if cached is not None:
-            return AnalysisResponse(**cached, redactions=redactions, cached=True)
-
+    if settings.ai_enabled:
         try:
-            ai = await self._gemini.analyze(redacted, channel, category_hint)
-            result = build_response_from_ai(ai, redacted, self._gemini.model)
-        except GeminiError as exc:
-            log.warning("Gemini unavailable, falling back to demo rules: %s", exc)
-            demo = analyze_with_rules(redacted)
-            demo.update(
-                engine="demo",
-                model=None,
-                notice=f"{exc} Showing a backup result from built-in scam-phrase rules instead. This is not a live AI result.",
-            )
-            return AnalysisResponse(**demo, redactions=redactions)
+            ai = await ask_gemini(build_user_prompt(redacted, channel, category_hint))
+            result = finalize(ai, analysed_text=redacted, engine="gemini", redactions=redactions)
+            cache.set(key, result)
+            return result
+        except Exception as exc:  # network, quota, timeout or malformed output: never fail the user
+            logger.warning("Gemini analysis failed, using offline rules: %s", type(exc).__name__)
+            notice = AI_BUSY_NOTICE
+    else:
+        notice = NO_KEY_NOTICE
 
-        self._cache_set(key, result)  # only successful AI results are cached
-        return AnalysisResponse(**result, redactions=redactions)
+    ai = demo_analysis(redacted, channel)
+    return finalize(ai, analysed_text=redacted, engine="demo", redactions=redactions, notice=notice)

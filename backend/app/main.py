@@ -1,0 +1,154 @@
+"""ScamSathi API: analyse suspicious messages and serve the built frontend."""
+
+from __future__ import annotations
+
+import logging
+import time
+from collections import defaultdict, deque
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+
+from . import analyzer
+from .config import settings
+from .quiz import check_answers, get_scenario, public_scenarios
+from .schemas import AnalysisResponse, AnalyzeRequest, QuizCheckRequest, QuizCheckResponse
+from .tactics import SCAM_CATEGORIES, TACTICS
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+
+app = FastAPI(
+    title="ScamSathi API",
+    version="1.0.0",
+    description="Exposes the psychological manipulation inside suspicious messages and says what to do next.",
+    docs_url="/api/docs",
+    openapi_url="/api/openapi.json",
+    redoc_url=None,
+)
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
+
+_CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+    "connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+)
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "microphone=(self), camera=(), geolocation=()")
+    if not request.url.path.startswith("/api/docs"):
+        response.headers.setdefault("Content-Security-Policy", _CSP)
+    if request.url.path.startswith("/api/"):
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
+
+
+# ---------- Rate limiting (per client, sliding one-minute window) ----------
+
+
+class RateLimiter:
+    def __init__(self, limit: int, window_seconds: float = 60) -> None:
+        self.limit = limit
+        self.window = window_seconds
+        self._hits: dict[str, deque[float]] = defaultdict(deque)
+
+    def allow(self, key: str) -> bool:
+        now = time.monotonic()
+        if len(self._hits) > 10_000:  # keep memory bounded under abuse
+            self._hits.clear()
+        hits = self._hits[key]
+        while hits and now - hits[0] > self.window:
+            hits.popleft()
+        if len(hits) >= self.limit:
+            return False
+        hits.append(now)
+        return True
+
+
+limiter = RateLimiter(settings.rate_limit_per_minute)
+
+
+def _client_ip(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-for", "")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+# ---------- API ----------
+
+
+@app.get("/api/health")
+async def health() -> dict:
+    return {"status": "ok", "aiEnabled": settings.ai_enabled, "model": settings.gemini_model if settings.ai_enabled else None}
+
+
+@app.get("/api/tactics")
+async def tactics() -> dict:
+    return {
+        "tactics": [{"id": tid, **info} for tid, info in TACTICS.items()],
+        "categories": [c for c in SCAM_CATEGORIES if c not in ("Other Suspicious Message", "No Clear Scam Indicators")],
+    }
+
+
+@app.post("/api/analyze", response_model=AnalysisResponse)
+async def analyze(body: AnalyzeRequest, request: Request) -> AnalysisResponse:
+    if not limiter.allow(_client_ip(request)):
+        raise HTTPException(429, "Too many checks in a short time. Please wait a minute and try again.")
+    message = body.message.strip()
+    if len(message) < settings.min_message_chars:
+        raise HTTPException(422, "Please paste the full message (at least a few words) so it can be checked.")
+    if len(message) > settings.max_message_chars:
+        raise HTTPException(413, f"That message is too long. Please paste up to {settings.max_message_chars} characters.")
+    return await analyzer.analyze_message(message, body.channel, body.categoryHint)
+
+
+@app.get("/api/quiz")
+async def quiz() -> dict:
+    return {"scenarios": public_scenarios()}
+
+
+@app.post("/api/quiz/check", response_model=QuizCheckResponse)
+async def quiz_check(body: QuizCheckRequest) -> dict:
+    scenario = get_scenario(body.scenarioId)
+    if scenario is None:
+        raise HTTPException(404, "That practice scenario does not exist.")
+    return check_answers(scenario, body.selectedOptionIds)
+
+
+@app.api_route("/api/{path:path}", methods=["GET", "POST"], include_in_schema=False)
+async def api_not_found(path: str) -> JSONResponse:
+    return JSONResponse({"detail": "Not found."}, status_code=404)
+
+
+# ---------- Frontend (single-page app built by Vite) ----------
+
+_DIST = settings.frontend_dist.resolve()
+
+
+@app.get("/{full_path:path}", include_in_schema=False)
+async def frontend(full_path: str):
+    index = _DIST / "index.html"
+    if not index.is_file():
+        return JSONResponse(
+            {"detail": "Frontend not built. Run `npm run build` in frontend/, or use the Vite dev server on port 5173."},
+            status_code=404,
+        )
+    if full_path:
+        candidate = (_DIST / full_path).resolve()
+        if candidate.is_file() and _DIST in candidate.parents:
+            headers = {"Cache-Control": "public, max-age=31536000, immutable"} if full_path.startswith("assets/") else None
+            return FileResponse(candidate, headers=headers)
+    return FileResponse(index, headers={"Cache-Control": "no-cache"})
