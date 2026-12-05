@@ -1,189 +1,184 @@
+import { useEffect, useState } from 'react';
 import {
   AlertOctagon,
-  Bot,
   CheckCircle2,
-  ExternalLink,
-  FlaskConical,
-  HelpCircle,
-  ListChecks,
-  Lock,
+  ChevronDown,
+  Circle,
+  MessageCircle,
   Phone,
-  ShieldQuestion,
-  Sparkles,
+  RotateCcw,
+  ShieldAlert,
+  ShieldCheck,
+  Siren,
+  AlertTriangle,
+  Square,
+  Volume2,
+  PartyPopper,
 } from 'lucide-react';
-import RiskGauge from './RiskGauge.jsx';
+import RiskMeter from './RiskMeter.jsx';
 import TacticCard from './TacticCard.jsx';
 import HighlightedMessage from './HighlightedMessage.jsx';
 import Disclaimer from './Disclaimer.jsx';
-import { RISK_STYLES } from '../lib/risk.js';
+import { VERDICTS } from '../lib/plain.js';
+import { speak, stopSpeaking, ttsSupported } from '../lib/speech.js';
 
-function EngineBadge({ result }) {
-  if (result.engine === 'gemini') {
+const VERDICT_ICONS = { LOW: ShieldCheck, MEDIUM: AlertTriangle, HIGH: ShieldAlert, CRITICAL: Siren };
+
+function ActionButton({ onClick, href, icon: Icon, children, tone = 'default', ...rest }) {
+  const tones = {
+    default: 'border border-line bg-ink-900 text-slate-100 hover:border-electric-500/50',
+    red: 'bg-red-500 text-white hover:bg-red-400 shadow-lg shadow-red-900/30',
+    green: 'bg-[#25D366] text-[#062b14] hover:brightness-110',
+    blue: 'bg-electric-500 text-white hover:bg-electric-400',
+  };
+  const cls = `focus-ring inline-flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl px-4 py-3 text-base font-bold transition sm:text-lg ${tones[tone]}`;
+  if (href) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-electric-500/30 bg-electric-500/10 px-3 py-1 text-xs font-semibold text-electric-300">
-        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Live AI analysis · {result.model}
-      </span>
+      <a href={href} className={cls} {...rest}>
+        <Icon className="h-5 w-5 shrink-0" aria-hidden="true" /> {children}
+      </a>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-yellow-500/30 bg-yellow-500/10 px-3 py-1 text-xs font-semibold text-yellow-300">
-      <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" /> Demo mode · rule-based, not AI
-    </span>
+    <button type="button" onClick={onClick} className={cls} {...rest}>
+      <Icon className="h-5 w-5 shrink-0" aria-hidden="true" /> {children}
+    </button>
   );
 }
 
-function Panel({ icon: Icon, title, children, tone = 'text-electric-400' }) {
+function Checklist({ items }) {
+  const [done, setDone] = useState(() => items.map(() => false));
+  useEffect(() => setDone(items.map(() => false)), [items]);
+  const count = done.filter(Boolean).length;
+  const all = count === items.length && items.length > 0;
+
   return (
-    <section className="card p-5 sm:p-6">
-      <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold text-white">
-        <Icon className={`h-4 w-4 ${tone}`} aria-hidden="true" />
-        {title}
-      </h3>
-      {children}
+    <section className="card p-5 sm:p-7" aria-labelledby="todo-title">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
+        <h2 id="todo-title" className="text-2xl font-bold text-white">What to do now</h2>
+        <span className="text-base font-medium text-slate-400" aria-live="polite">
+          {count} of {items.length} done
+        </span>
+      </div>
+      <div className="mb-5 h-2 overflow-hidden rounded-full bg-ink-700" aria-hidden="true">
+        <div className="h-full rounded-full bg-emerald-400 transition-all duration-500" style={{ width: `${items.length ? (count / items.length) * 100 : 0}%` }} />
+      </div>
+      <ul className="space-y-3">
+        {items.map((item, i) => (
+          <li key={item}>
+            <label
+              className={`flex min-h-14 cursor-pointer items-start gap-4 rounded-2xl border p-4 transition ${
+                done[i] ? 'border-emerald-500/40 bg-emerald-500/10' : 'border-line bg-ink-950/60 hover:border-electric-500/40'
+              }`}
+            >
+              <input
+                type="checkbox"
+                className="sr-only"
+                checked={done[i]}
+                onChange={() => setDone((prev) => prev.map((v, j) => (j === i ? !v : v)))}
+              />
+              {done[i] ? (
+                <CheckCircle2 className="animate-pop-in mt-0.5 h-7 w-7 shrink-0 text-emerald-300" aria-hidden="true" />
+              ) : (
+                <Circle className="mt-0.5 h-7 w-7 shrink-0 text-slate-500" aria-hidden="true" />
+              )}
+              <span className={`text-lg leading-relaxed ${done[i] ? 'text-slate-400 line-through decoration-emerald-400/60' : 'text-slate-100'}`}>{item}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      {all && (
+        <p className="animate-pop-in mt-5 flex items-center gap-2 rounded-2xl bg-emerald-500/15 px-4 py-3 text-lg font-semibold text-emerald-200">
+          <PartyPopper className="h-6 w-6" aria-hidden="true" /> Well done. You have taken the right steps to stay safe.
+        </p>
+      )}
     </section>
   );
 }
 
-export default function ResultDashboard({ result, message }) {
-  const style = RISK_STYLES[result.riskLevel] ?? RISK_STYLES.MEDIUM;
+export default function ResultDashboard({ result, message, onCheckAnother }) {
+  const v = VERDICTS[result.riskLevel] ?? VERDICTS.MEDIUM;
+  const Icon = VERDICT_ICONS[result.riskLevel] ?? AlertTriangle;
   const tactics = result.manipulationTactics ?? [];
-  const urgent = result.riskLevel === 'HIGH' || result.riskLevel === 'CRITICAL';
+  const suspicious = result.isSuspicious;
+  const [reading, setReading] = useState(false);
+
+  useEffect(() => () => stopSpeaking(), []);
+
+  async function readAloud() {
+    if (reading) {
+      stopSpeaking();
+      setReading(false);
+      return;
+    }
+    setReading(true);
+    const text = [v.title + '.', result.summary, 'What to do now:', ...result.recommendedActions].join(' ');
+    await speak(text, { lang: 'en-IN', rate: 0.92 });
+    setReading(false);
+  }
+
+  const shareText = encodeURIComponent(
+    `I got a suspicious message. ScamSathi says: "${v.title}" (risk ${result.riskScore}/100, ${result.scamCategory}).\n\n${result.summary}\n\nPlease talk to me before I reply or pay anything.`,
+  );
 
   return (
     <div className="space-y-6" aria-live="polite">
-      {result.notice && (
-        <div role="status" className="flex items-start gap-3 rounded-xl border border-yellow-500/30 bg-yellow-500/10 px-4 py-3 text-sm text-yellow-100">
-          <FlaskConical className="mt-0.5 h-4 w-4 shrink-0 text-yellow-300" aria-hidden="true" />
-          <span>{result.notice}</span>
-        </div>
-      )}
-
-      {/* Verdict */}
-      <section className={`card animate-fade-up relative overflow-hidden p-6 sm:p-8 ring-1 ${style.ring}`}>
-        <div
-          className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full opacity-20 blur-3xl"
-          style={{ background: style.color }}
-          aria-hidden="true"
-        />
-        <div className="relative grid items-center gap-8 md:grid-cols-[220px_1fr]">
-          <RiskGauge score={result.riskScore} level={result.riskLevel} />
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <EngineBadge result={result} />
-              {result.redactions > 0 && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-ink-900 px-3 py-1 text-xs font-medium text-slate-300">
-                  <Lock className="h-3.5 w-3.5 text-electric-400" aria-hidden="true" />
-                  {result.redactions} personal {result.redactions === 1 ? 'number' : 'numbers'} masked before analysis
-                </span>
-              )}
-            </div>
-            <div>
-              <p className={`text-sm font-semibold uppercase tracking-wider ${style.text}`}>{style.label}</p>
-              <h2 className="mt-1 text-2xl font-bold tracking-tight text-white sm:text-3xl">{style.headline}</h2>
-            </div>
-            <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
-              <div>
-                <dt className="text-slate-500">Scam category</dt>
-                <dd className="font-semibold text-white">{result.scamCategory}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Tactics detected</dt>
-                <dd className="font-semibold text-white">{tactics.length}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-500">Suspicious?</dt>
-                <dd className={`font-semibold ${result.isSuspicious ? 'text-red-300' : 'text-emerald-300'}`}>
-                  {result.isSuspicious ? 'Yes, be careful' : 'No strong signs'}
-                </dd>
-              </div>
-            </dl>
-            <p className="text-base leading-relaxed text-slate-200">{result.summary}</p>
-            {result.insufficientContent && (
-              <p className="flex items-start gap-2 text-sm text-yellow-200">
-                <HelpCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                There is not enough text to judge confidently. Paste the full message, including who sent it, for a better check.
-              </p>
-            )}
+      {/* 1. Verdict first */}
+      <section className={`animate-pop-in overflow-hidden rounded-3xl border-2 p-6 sm:p-8 ${v.banner}`} aria-labelledby="verdict-title">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+          <span className={`grid h-20 w-20 shrink-0 place-items-center rounded-3xl ${v.icon_bg} shadow-xl`}>
+            <Icon className="h-11 w-11 text-white" aria-hidden="true" />
+          </span>
+          <div className="flex-1">
+            <h2 id="verdict-title" className={`text-3xl font-extrabold tracking-tight sm:text-4xl ${v.title_color}`}>
+              {v.title}
+            </h2>
+            <p className="mt-1 text-lg font-medium text-white sm:text-xl">{v.sub}</p>
           </div>
+        </div>
+        <p className="mt-5 text-lg leading-relaxed text-slate-100">{result.summary}</p>
+        {suspicious && (
+          <p className="mt-3 text-base text-slate-300">
+            Type of scam: <span className="font-semibold text-white">{result.scamCategory}</span>
+          </p>
+        )}
+        {result.insufficientContent && (
+          <p className="mt-3 text-base text-amber-200">The message is short, so we are less sure. Paste the full message for a better check.</p>
+        )}
+        <div className="mt-6">
+          <RiskMeter score={result.riskScore} />
         </div>
       </section>
 
-      {/* Immediate actions come first for scared users */}
-      <div className="grid gap-6 lg:grid-cols-5">
-        <div className={`lg:col-span-3 ${urgent ? 'order-first' : ''}`}>
-          <Panel icon={ListChecks} title="What to do right now" tone={urgent ? 'text-red-300' : 'text-emerald-300'}>
-            <ol className="space-y-3">
-              {result.recommendedActions.map((action, i) => (
-                <li key={i} className="flex gap-3 text-[15px] leading-relaxed text-slate-200">
-                  <span
-                    className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold ${
-                      urgent ? 'bg-red-500/15 text-red-200' : 'bg-emerald-500/15 text-emerald-200'
-                    }`}
-                  >
-                    {i + 1}
-                  </span>
-                  {action}
-                </li>
-              ))}
-            </ol>
-            {urgent && (
-              <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-                <a
-                  href="tel:1930"
-                  className="focus-ring inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-red-500 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-red-500/20 transition hover:bg-red-400"
-                >
-                  <Phone className="h-4 w-4" aria-hidden="true" /> Call 1930 helpline
-                </a>
-                <a
-                  href="https://cybercrime.gov.in"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="focus-ring inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-line bg-ink-900 px-4 py-3 text-sm font-semibold text-slate-200 transition hover:border-electric-500/50"
-                >
-                  <ExternalLink className="h-4 w-4" aria-hidden="true" /> Report on cybercrime.gov.in
-                </a>
-              </div>
-            )}
-          </Panel>
-        </div>
-
-        <div className="lg:col-span-2">
-          <Panel icon={AlertOctagon} title="Red flags" tone="text-orange-300">
-            {result.redFlags.length ? (
-              <ul className="flex flex-wrap gap-2">
-                {result.redFlags.map((flag, i) => (
-                  <li
-                    key={i}
-                    className="inline-flex items-start gap-1.5 rounded-lg border border-orange-500/25 bg-orange-500/10 px-3 py-1.5 text-sm text-orange-100"
-                  >
-                    <span aria-hidden="true">⚑</span>
-                    {flag}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="flex items-center gap-2 text-sm text-emerald-200">
-                <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> No red flags found in this text.
-              </p>
-            )}
-          </Panel>
-        </div>
+      {/* 2. Big, obvious actions */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {ttsSupported && (
+          <ActionButton onClick={readAloud} icon={reading ? Square : Volume2} aria-pressed={reading}>
+            {reading ? 'Stop reading' : 'Read aloud'}
+          </ActionButton>
+        )}
+        <ActionButton href="tel:1930" icon={Phone} tone={suspicious ? 'red' : 'default'}>
+          Call 1930
+        </ActionButton>
+        <ActionButton href={`https://wa.me/?text=${shareText}`} target="_blank" rel="noopener noreferrer" icon={MessageCircle} tone="green">
+          Tell family
+        </ActionButton>
+        <ActionButton onClick={onCheckAnother} icon={RotateCcw} tone="blue">
+          Check another
+        </ActionButton>
       </div>
 
-      {/* Psychological manipulation detector */}
-      <section aria-labelledby="tactics-title" className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 id="tactics-title" className="flex items-center gap-2 text-xl font-bold text-white">
-              <Bot className="h-5 w-5 text-electric-400" aria-hidden="true" />
-              How the scammer is trying to manipulate you
-            </h2>
-            <p className="mt-1 text-sm text-slate-400">Each tactic is backed by the exact words from your message.</p>
-          </div>
-        </div>
+      {/* 3. Tickable checklist */}
+      <Checklist items={result.recommendedActions} />
+
+      {/* 4. Why we think so */}
+      <section aria-labelledby="why-title" className="space-y-4">
+        <h2 id="why-title" className="text-2xl font-bold text-white">Why we think so</h2>
         {tactics.length ? (
           <>
-            {/* Evidence is quoted from the PII-masked text the AI saw, so highlight against that. */}
+            <p className="text-lg text-slate-400">
+              We found {tactics.length} {tactics.length === 1 ? 'trick' : 'tricks'} in this message. The numbered parts show where.
+            </p>
             <HighlightedMessage message={result.analyzedText || message} tactics={tactics} masked={result.redactions > 0} />
             <div className="grid gap-4 md:grid-cols-2">
               {tactics.map((t, i) => (
@@ -192,25 +187,71 @@ export default function ResultDashboard({ result, message }) {
             </div>
           </>
         ) : (
-          <div className="card flex items-center gap-3 p-5 text-sm text-slate-300">
-            <ShieldQuestion className="h-5 w-5 text-emerald-300" aria-hidden="true" />
-            No psychological manipulation tactics were detected in this message.
+          <div className="card flex items-center gap-3 p-5 text-lg text-slate-200">
+            <ShieldCheck className="h-6 w-6 shrink-0 text-emerald-300" aria-hidden="true" />
+            We did not find any scam tricks in this message.
+          </div>
+        )}
+        {result.redFlags.length > 0 && (
+          <div className="card p-5 sm:p-6">
+            <h3 className="mb-3 flex items-center gap-2 text-lg font-semibold text-white">
+              <AlertOctagon className="h-5 w-5 text-orange-300" aria-hidden="true" /> Warning signs
+            </h3>
+            <ul className="space-y-2">
+              {result.redFlags.map((flag) => (
+                <li key={flag} className="flex items-start gap-2 text-base text-slate-200 sm:text-lg">
+                  <span className="mt-2.5 h-2 w-2 shrink-0 rounded-full bg-orange-400" aria-hidden="true" /> {flag}
+                </li>
+              ))}
+            </ul>
           </div>
         )}
       </section>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <section className="card p-5 text-sm leading-relaxed text-slate-300">
-          <h3 className="mb-2 font-semibold text-white">Reporting advice</h3>
-          {result.reportingAdvice}
-        </section>
-        {result.limitations && (
-          <section className="card p-5 text-sm leading-relaxed text-slate-300">
-            <h3 className="mb-2 font-semibold text-white">What this analysis cannot confirm</h3>
-            {result.limitations}
-          </section>
-        )}
-      </div>
+      {/* 5. Details for the curious (and the judges) */}
+      <details className="card group p-5 sm:p-6">
+        <summary className="focus-ring flex min-h-11 cursor-pointer list-none items-center justify-between rounded-lg text-base font-semibold text-slate-300">
+          More details
+          <ChevronDown className="h-5 w-5 transition-transform group-open:rotate-180" aria-hidden="true" />
+        </summary>
+        <dl className="mt-4 grid gap-4 text-base text-slate-300 sm:grid-cols-2">
+          <div>
+            <dt className="text-sm text-slate-500">Checked by</dt>
+            <dd>{result.engine === 'gemini' ? `Google Gemini AI (${result.model ?? 'live'})` : 'Built-in safety rules (AI was unavailable)'}</dd>
+          </div>
+          <div>
+            <dt className="text-sm text-slate-500">Risk score</dt>
+            <dd>{result.riskScore} / 100 ({result.riskLevel}). A guide, not a guarantee.</dd>
+          </div>
+          <div>
+            <dt className="text-sm text-slate-500">Personal numbers hidden before checking</dt>
+            <dd>{result.redactions || 0}</dd>
+          </div>
+          <div>
+            <dt className="text-sm text-slate-500">Quotes matched word-for-word in your message</dt>
+            <dd>
+              {tactics.filter((t) => t.evidenceVerified).length} of {tactics.length}
+            </dd>
+          </div>
+          {result.limitations && (
+            <div className="sm:col-span-2">
+              <dt className="text-sm text-slate-500">What we cannot confirm</dt>
+              <dd>{result.limitations}</dd>
+            </div>
+          )}
+          <div className="sm:col-span-2">
+            <dt className="text-sm text-slate-500">How to report</dt>
+            <dd>{result.reportingAdvice}</dd>
+          </div>
+          {tactics.length > 0 && (
+            <div className="sm:col-span-2">
+              <dt className="text-sm text-slate-500">Technical names of the tricks</dt>
+              <dd>{tactics.map((t) => t.name).join(', ')}</dd>
+            </div>
+          )}
+        </dl>
+        {result.notice && <p className="mt-4 text-sm text-amber-200">{result.notice}</p>}
+      </details>
 
       <Disclaimer />
     </div>

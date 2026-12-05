@@ -8,10 +8,10 @@ import {
   IndianRupee,
   KeyRound,
   Landmark,
-  CheckCircle2,
   AlertCircle,
 } from 'lucide-react';
 import { SEVERITY_STYLES } from '../lib/risk.js';
+import { PLAIN_TACTICS, STRENGTH_WORDS } from '../lib/plain.js';
 
 export const TACTIC_ICONS = {
   authority_impersonation: Landmark,
@@ -25,58 +25,37 @@ export const TACTIC_ICONS = {
   reward_greed: Gift,
 };
 
-function SeverityMeter({ severity }) {
-  const s = SEVERITY_STYLES[severity] ?? SEVERITY_STYLES.MEDIUM;
-  return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${s.bg} ${s.border} ${s.text}`}>
-      <span className="flex gap-0.5" aria-hidden="true">
-        {[1, 2, 3].map((n) => (
-          <span key={n} className={`h-2 w-1 rounded-sm ${n <= s.dots ? 'bg-current' : 'bg-current opacity-25'}`} />
-        ))}
-      </span>
-      {s.label}
-    </span>
-  );
-}
-
+/** One scam trick found in the message, in plain words, with the scammer's exact sentence. */
 export default function TacticCard({ tactic, number, delay = 0 }) {
   const Icon = TACTIC_ICONS[tactic.id] ?? AlertCircle;
+  const plain = PLAIN_TACTICS[tactic.id];
+  const s = SEVERITY_STYLES[tactic.severity] ?? SEVERITY_STYLES.MEDIUM;
   return (
     <article
       id={`tactic-${number}`}
-      className="card animate-fade-up flex flex-col gap-4 p-5 transition-colors hover:border-electric-500/40"
+      className="card animate-fade-up flex scroll-mt-24 flex-col gap-4 p-5 sm:p-6"
       style={{ animationDelay: `${delay}ms` }}
     >
-      <header className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-electric-500/25 bg-electric-500/10">
-            <Icon className="h-5 w-5 text-electric-300" aria-hidden="true" />
+      <header className="flex items-start gap-3">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-electric-500/15">
+          <Icon className="h-6 w-6 text-electric-300" aria-hidden="true" />
+        </span>
+        <div className="flex-1">
+          <h3 className="text-lg font-semibold leading-snug text-white">
+            <span className="mr-2 inline-grid h-6 w-6 place-items-center rounded-full bg-electric-500 align-middle text-xs font-bold text-white">{number}</span>
+            {plain?.label ?? tactic.name}
+          </h3>
+          <span className={`mt-2 inline-flex items-center rounded-full border px-2.5 py-0.5 text-sm font-semibold ${s.bg} ${s.border} ${s.text}`}>
+            {STRENGTH_WORDS[tactic.severity] ?? 'Sign'}
           </span>
-          <div>
-            <p className="font-mono text-[11px] font-medium text-slate-500">TACTIC {String(number).padStart(2, '0')}</p>
-            <h3 className="text-base font-semibold text-white">{tactic.name}</h3>
-          </div>
         </div>
-        <SeverityMeter severity={tactic.severity} />
       </header>
 
-      <blockquote className="rounded-xl border-l-2 border-electric-400 bg-ink-950/70 px-4 py-3 text-sm italic leading-relaxed text-slate-200">
+      <blockquote className="rounded-xl border-l-4 border-electric-400 bg-ink-950/70 px-4 py-3 text-lg italic leading-relaxed text-slate-100">
         “{tactic.evidence}”
       </blockquote>
 
-      <p className="text-sm leading-relaxed text-slate-300">{tactic.explanation}</p>
-
-      <footer className="mt-auto text-xs">
-        {tactic.evidenceVerified ? (
-          <span className="inline-flex items-center gap-1.5 text-emerald-300/90">
-            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" /> Quote found word-for-word in your message
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 text-yellow-300/90">
-            <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" /> Paraphrased: not an exact quote from your message
-          </span>
-        )}
-      </footer>
+      <p className="text-base leading-relaxed text-slate-300 sm:text-lg">{tactic.explanation}</p>
     </article>
   );
 }

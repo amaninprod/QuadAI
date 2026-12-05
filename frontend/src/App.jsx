@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar.jsx';
 import Footer from './components/Footer.jsx';
+import Help1930 from './components/Help1930.jsx';
 import Home from './pages/Home.jsx';
 import Analyze from './pages/Analyze.jsx';
 import Learn from './pages/Learn.jsx';
@@ -29,8 +30,8 @@ export default function App() {
       >
         Skip to content
       </a>
-      <Navbar health={health} />
-      <main id="main" className="flex-1">
+      <Navbar />
+      <main id="main" className="flex-1 pb-16">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/analyze" element={<Analyze health={health} />} />
@@ -40,6 +41,7 @@ export default function App() {
         </Routes>
       </main>
       <Footer />
+      <Help1930 />
     </div>
   );
 }
